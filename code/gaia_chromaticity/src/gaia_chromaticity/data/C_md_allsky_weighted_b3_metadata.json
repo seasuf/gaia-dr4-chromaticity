@@ -1,0 +1,43 @@
+{
+  "model": "C_md_allsky_weighted_b3",
+  "version": "v1.0",
+  "status": "frozen",
+  "training_pool": "allsky_m_dwarf_3448",
+  "sources": 3448,
+  "training_scoreable_visits": 280085,
+  "weight_policy": "per-cell inverse-variance scale preserved after cap and clipping",
+  "weight_scale": "physical",
+  "source_cap": 0.1,
+  "ridge": [
+    1.0,
+    100.0,
+    50.0
+  ],
+  "mad": "3.5 unscaled MAD after initial ridge trend",
+  "tau_policy": "red tau is not clipped in prediction",
+  "granule_source": "red-release redigitized Gaia DR4 Fig. B.3 granule_boundaries_b3.json",
+  "score_domain": "G02-G32",
+  "coefficient_count": 192,
+  "nu_range": [
+    1.2400593757629395,
+    1.3506498336791992
+  ],
+  "training_input_epochs_sha256": "f0a2bc536cec695839689897c6eaecb6afc269cc9d45821808bcd6b9e65d0351",
+  "training_input_metadata_sha256": "d5b9eb5b42cde62599c2d072c07b88206b799fda4b48b618565816842d2a69fb",
+  "granule_sha256": "13a30d98c4c825c36355bb1ccd2c8c7ad4fe14f741a0999097cfce358b6c5fb3",
+  "coefficients_sha256": "acde6b510202110e6bb3f49545b0fc92836621f0d79330ccb0e0ee9a8b637132",
+  "fit_weight_scale": 0.9923684735814258,
+  "fit_cnu_rms": 0.40164824416522144,
+  "fit_utc": "2026-12-19T17:39:57.901050+00:00",
+  "blind_holdout_convergence": {
+    "cohort": "127 sky-disjoint M-dwarf SB1s (108 primary WC0+WC1, 19 separate GATE)",
+    "new_template_converged_primary": "108/108",
+    "new_template_converged_gate": "19/19",
+    "static_baseline_paired_primary": "107/108",
+    "static_baseline_unconverged_source": "5139404526921251840 (risk-flagged WC0 multi-star system unconverged in static fold 2)",
+    "all_target_static_minus_new_median_bounds_dchi2": [
+      119.3324,
+      121.7612
+    ]
+  }
+}

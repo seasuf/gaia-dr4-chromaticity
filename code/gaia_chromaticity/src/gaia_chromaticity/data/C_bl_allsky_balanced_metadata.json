@@ -1,0 +1,410 @@
+{
+  "template_name": "C_bl_allsky_balanced",
+  "version": "v1.0",
+  "config_name": "L3_bal_vdown_cap10",
+  "created_utc": "2026-12-19T08:45:46+00:00",
+  "environment": {
+    "python": "3.12.3",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2"
+  },
+  "model_specification": {
+    "formula": "c0[j,f] + ct[j,f]*clip(tau, tau_lo[j,f], tau_hi[j,f]) + cnu[j,f]*(clip(nu_eff, 1.66, 1.90) - 1.80)",
+    "application_sign": "centroid_pos_al_corr = centroid_pos_al - t_p",
+    "active_granules": "G02..G32 (indices 1..31); G01 (index 0) fixed to [0, 0, 0]",
+    "fov_convention": "0 = PFoV (FoV1), 1 = FFoV (FoV2) from (transit_id >> 15) & 1",
+    "time_convention": "reception obs_time_tcb for granules/tau; barycentric t_B for 5-param fit",
+    "nu_ref": 1.8,
+    "nu_clip": [
+      1.66,
+      1.9
+    ],
+    "ridge_diag": [
+      1.0,
+      80.0,
+      100.0
+    ],
+    "outlier_filter": "|r5 - median(r5)| <= 3.5 * max(1.4826 * MAD(r5), 0.04)",
+    "min_kept_per_cell": 6,
+    "balance_mode": "balanced_vdown",
+    "l2_sky_cap": 20.0,
+    "vdown_weights": {
+      "NON_VARIABLE": 1.0,
+      "POSSIBLE": 0.7,
+      "VARIABLE": 0.5
+    },
+    "stratum_g_edges": [
+      14.0,
+      14.9
+    ],
+    "stratum_nu_edges": [
+      1.79,
+      1.82,
+      1.85
+    ],
+    "stratum_clip": [
+      0.25,
+      4.0
+    ],
+    "cell_cap": 0.1,
+    "ivw_scale_preservation": "preserve_own_ivw",
+    "default_domain": {
+      "G": [
+        13.0,
+        15.8
+      ],
+      "nu_eff": [
+        1.79,
+        1.89
+      ],
+      "bp_rp_lt": -0.1,
+      "ipd_frac_multi_peak": 0,
+      "window_class": "WC1"
+    }
+  },
+  "training_pool_summary": {
+    "n_sources": 2805,
+    "n_l2_cells": 154,
+    "n_l4_cells": 1408,
+    "by_var_flag": {
+      "VARIABLE": 1831,
+      "NON_VARIABLE": 711,
+      "POSSIBLE": 263
+    },
+    "by_colour_band": {
+      "core_1.79_1.85": 1462,
+      "anchor_1.70_1.79": 701,
+      "ultrablue_1.85_1.89": 642
+    },
+    "n_transits_g02_g32_total": 226296,
+    "n_transits_g02_g32_kept": 224696,
+    "n_transits_g02_g32_rejected": 1600,
+    "frac_transits_rejected": 0.007070385689539364
+  },
+  "coefficient_stats_g02_g32": {
+    "g01_identically_zero": true,
+    "c0_rms_mas": 0.039436352943207346,
+    "c0_max_abs_mas": 0.09536645411724619,
+    "ct_rms_mas": 0.02316794229943244,
+    "ct_max_abs_mas": 0.077841762289437,
+    "cnu_rms_mas_per_uminv": 0.3090246209760558,
+    "cnu_max_abs_mas_per_uminv": 0.6830834175900342,
+    "all_abs_max": 0.6830834175900342
+  },
+  "cell_support_summary": {
+    "zeroed_g02_g32_cells": 0,
+    "capped_cells": 0,
+    "infeasible_cap_cells": 0,
+    "min_sources_g02_g32": 1273,
+    "min_kept_transits_g02_g32": 1775,
+    "min_ultrablue_g02_g32": 304,
+    "max_source_share_after_cap": 0.02937397336675411,
+    "nu_info_over_lambda_med": 37.47170157148145,
+    "nu_info_over_lambda_min": 13.401304107041554,
+    "critical_granules": {
+      "G05_F1": {
+        "granule": 5,
+        "fov": 0,
+        "active": true,
+        "obmt_start": 2195.218,
+        "obmt_stop": 2322.3,
+        "tau_lo": -0.9820407823216215,
+        "tau_hi": 0.9803180731235915,
+        "n_sources": 1273,
+        "n_transits_total": 1865,
+        "n_transits_kept": 1822,
+        "n_ultrablue_sources": 304,
+        "max_source_share": 0.023430185478898673,
+        "nu_info_over_lambda": 15.254021966400549,
+        "c0_mas": -0.049504943150217674,
+        "ct_mas": 0.0032198366114236095,
+        "cnu_mas_per_uminv": -0.06659654222040447
+      },
+      "G05_F2": {
+        "granule": 5,
+        "fov": 1,
+        "active": true,
+        "obmt_start": 2195.218,
+        "obmt_stop": 2322.3,
+        "tau_lo": -0.9828177570406434,
+        "tau_hi": 0.9832337526508964,
+        "n_sources": 1298,
+        "n_transits_total": 1803,
+        "n_transits_kept": 1775,
+        "n_ultrablue_sources": 313,
+        "max_source_share": 0.01763184215420283,
+        "nu_info_over_lambda": 13.401304107041554,
+        "c0_mas": 0.03323911796442646,
+        "ct_mas": 0.0020297909361896805,
+        "cnu_mas_per_uminv": 0.03500726474198485
+      },
+      "G23_F1": {
+        "granule": 23,
+        "fov": 0,
+        "active": true,
+        "obmt_start": 6654.709,
+        "obmt_stop": 6893.88,
+        "tau_lo": -0.984446316497813,
+        "tau_hi": 0.9789915886359672,
+        "n_sources": 1943,
+        "n_transits_total": 3544,
+        "n_transits_kept": 3522,
+        "n_ultrablue_sources": 464,
+        "max_source_share": 0.014051173735476416,
+        "nu_info_over_lambda": 35.33303730689952,
+        "c0_mas": -0.03737881792171824,
+        "ct_mas": 0.0035367693015478587,
+        "cnu_mas_per_uminv": -0.17865890690950118
+      },
+      "G23_F2": {
+        "granule": 23,
+        "fov": 1,
+        "active": true,
+        "obmt_start": 6654.709,
+        "obmt_stop": 6893.88,
+        "tau_lo": -0.9843608225241591,
+        "tau_hi": 0.9852335249522856,
+        "n_sources": 1929,
+        "n_transits_total": 3359,
+        "n_transits_kept": 3346,
+        "n_ultrablue_sources": 476,
+        "max_source_share": 0.01109355945636231,
+        "nu_info_over_lambda": 31.18926615242769,
+        "c0_mas": 0.033503462342897763,
+        "ct_mas": -0.010622131701851622,
+        "cnu_mas_per_uminv": 0.28951370393032144
+      },
+      "G29_F1": {
+        "granule": 29,
+        "fov": 0,
+        "active": true,
+        "obmt_start": 8198.899,
+        "obmt_stop": 8345.813,
+        "tau_lo": -0.9800227695402293,
+        "tau_hi": 0.9757713384780676,
+        "n_sources": 1470,
+        "n_transits_total": 2197,
+        "n_transits_kept": 2187,
+        "n_ultrablue_sources": 324,
+        "max_source_share": 0.0076400389654866984,
+        "nu_info_over_lambda": 23.497796889873076,
+        "c0_mas": -0.08793123994876695,
+        "ct_mas": -0.02551755731765396,
+        "cnu_mas_per_uminv": -0.5793095897098549
+      },
+      "G29_F2": {
+        "granule": 29,
+        "fov": 1,
+        "active": true,
+        "obmt_start": 8198.899,
+        "obmt_stop": 8345.813,
+        "tau_lo": -0.9784903389146119,
+        "tau_hi": 0.9733517126620775,
+        "n_sources": 1472,
+        "n_transits_total": 2095,
+        "n_transits_kept": 2077,
+        "n_ultrablue_sources": 340,
+        "max_source_share": 0.007059896538290814,
+        "nu_info_over_lambda": 20.152453848057753,
+        "c0_mas": 0.05352821434311072,
+        "ct_mas": 0.027495618090203747,
+        "cnu_mas_per_uminv": 0.4944579180706561
+      }
+    }
+  },
+  "parity_crosscheck": {
+    "reference_function": "fit_template_from_transits",
+    "max_abs_diff_coef": 0.0,
+    "max_abs_diff_tau_bounds": 0.0,
+    "max_abs_diff_cell_w_raw": 0.0,
+    "ref_diag": {
+      "zeroed_g02_g32_cells": 0,
+      "capped_cells": 0,
+      "infeasible_cap_cells": 0,
+      "max_post_cap_share": 0.02937397336675411,
+      "min_kept_g02_g32": 1775,
+      "min_sources_g02_g32": 1273,
+      "nu_info_over_lambda_med": 37.472,
+      "nu_info_over_lambda_min": 13.401
+    },
+    "parity_pass": true
+  },
+  "bp_rp_poly3_diag_coeffs": {
+    "used_in_template": false,
+    "purpose": "Diagnostic covariate reference only (not used in 3-param template evaluation)",
+    "formula": "bp_rp_ref(nu_eff) = np.polyval(coeffs_desc, nu_eff - 1.80)",
+    "nu_ref": 1.8,
+    "degree": 3,
+    "coeffs_desc": [
+      -22.168663615531297,
+      -0.08689111050304668,
+      -3.466595733229695,
+      -0.16836723282451024
+    ],
+    "n_fit": 2805,
+    "resid_rms_mag": 0.02255057805227027,
+    "resid_iqr_mag": 0.026403380424359302
+  },
+  "blinding_and_overlap_audit": {
+    "holdout31_n_ids": 31,
+    "holdout31_n_l4_cells": 27,
+    "holdout31_id_overlap": 0,
+    "holdout31_l4_overlap": 0
+  },
+  "artifact_sha256s": {
+    "C_bl_allsky_balanced.npz": "8f60adcdda8d84accbdd646023166752390e6b9cf00239f1785984dc61681b61",
+    "C_bl_allsky_balanced_tau_bounds.json": "c9241a685e65088926b416993b7cc9173aeb1c1dd21254f75d4a1e2ead1fa2e5",
+    "agis_intervals.csv": "1687bded33af627471f6fa45b18f3db995ccf7f8fda25823904681de7c9036f6",
+    "training_source_ids_2805.csv": "bdbcee2b589c920f48e1ff86db562c79f7f99fbf47350ed3c4ed1c3382dc7161"
+  },
+  "npz_schema": {
+    "C_bl_allsky_balanced": {
+      "shape": [
+        32,
+        2,
+        3
+      ],
+      "dtype": "float64"
+    },
+    "agis_intervals_sha256": {
+      "shape": [],
+      "dtype": "<U64"
+    },
+    "cell_max_source_share": {
+      "shape": [
+        32,
+        2
+      ],
+      "dtype": "float64"
+    },
+    "cell_n_sources": {
+      "shape": [
+        32,
+        2
+      ],
+      "dtype": "int32"
+    },
+    "cell_n_transits_kept": {
+      "shape": [
+        32,
+        2
+      ],
+      "dtype": "int32"
+    },
+    "cell_n_transits_total": {
+      "shape": [
+        32,
+        2
+      ],
+      "dtype": "int32"
+    },
+    "cell_n_ultrablue_sources": {
+      "shape": [
+        32,
+        2
+      ],
+      "dtype": "int32"
+    },
+    "cell_nu_info_over_lambda": {
+      "shape": [
+        32,
+        2
+      ],
+      "dtype": "float64"
+    },
+    "cell_w_raw": {
+      "shape": [
+        32,
+        2
+      ],
+      "dtype": "float64"
+    },
+    "coef": {
+      "shape": [
+        32,
+        2,
+        3
+      ],
+      "dtype": "float64"
+    },
+    "config_name": {
+      "shape": [],
+      "dtype": "<U18"
+    },
+    "default_domain_bprp_max": {
+      "shape": [],
+      "dtype": "float64"
+    },
+    "default_domain_g_range": {
+      "shape": [
+        2
+      ],
+      "dtype": "float64"
+    },
+    "default_domain_nu_range": {
+      "shape": [
+        2
+      ],
+      "dtype": "float64"
+    },
+    "granule_ids": {
+      "shape": [
+        32
+      ],
+      "dtype": "int32"
+    },
+    "n_train": {
+      "shape": [],
+      "dtype": "int64"
+    },
+    "n_transits_g02_g32_kept": {
+      "shape": [],
+      "dtype": "int64"
+    },
+    "n_transits_g02_g32_total": {
+      "shape": [],
+      "dtype": "int64"
+    },
+    "nu_clip": {
+      "shape": [
+        2
+      ],
+      "dtype": "float64"
+    },
+    "nu_ref": {
+      "shape": [],
+      "dtype": "float64"
+    },
+    "obmt_start": {
+      "shape": [
+        32
+      ],
+      "dtype": "float64"
+    },
+    "obmt_stop": {
+      "shape": [
+        32
+      ],
+      "dtype": "float64"
+    },
+    "ridge": {
+      "shape": [
+        3
+      ],
+      "dtype": "float64"
+    },
+    "tau_bounds": {
+      "shape": [
+        32,
+        2,
+        2
+      ],
+      "dtype": "float64"
+    },
+    "version": {
+      "shape": [],
+      "dtype": "<U4"
+    }
+  },
+  "elapsed_s": 1.9
+}

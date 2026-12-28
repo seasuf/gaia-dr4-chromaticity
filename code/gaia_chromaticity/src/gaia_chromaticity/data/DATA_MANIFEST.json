@@ -1,0 +1,83 @@
+{
+  "schema_version": "1.0",
+  "package_name": "gaia_chromaticity",
+  "package_version": "1.0.0",
+  "freeze_date_utc": "2026-12-19",
+  "modules": {
+    "blue": {
+      "module_name": "Blue_allsky_extreme",
+      "template_name": "C_bl_allsky_balanced",
+      "template_version": "v1.0",
+      "config_name": "L3_bal_vdown_cap10",
+      "status": "frozen",
+      "default_domain": {
+        "g_mag": [
+          13.0,
+          15.8
+        ],
+        "bp_rp_lt": -0.1,
+        "nu_eff_um_inv": [
+          1.79,
+          1.89
+        ],
+        "ipd_frac_multi_peak": 0,
+        "window_class": "WC1 (g_class == 2)",
+        "active_granules": "G02..G32 (G01 fixed to 0.0)"
+      },
+      "files": {
+        "C_bl_allsky_balanced.npz": {
+          "sha256": "8f60adcdda8d84accbdd646023166752390e6b9cf00239f1785984dc61681b61",
+          "role": "Frozen 32x2x3 blue chromaticity template coefficients, tau_bounds, and cell support arrays"
+        },
+        "C_bl_allsky_balanced_tau_bounds.json": {
+          "sha256": "c9241a685e65088926b416993b7cc9173aeb1c1dd21254f75d4a1e2ead1fa2e5",
+          "role": "Per-(Granule, FoV) 1%..99% tau support bounds, cell support statistics, and coefficients"
+        },
+        "C_bl_allsky_balanced_metadata.json": {
+          "sha256": "ee31e3d59e97071d28333fc47f232f2ae0ff6c51e7c9b3389c448445d0275ea9",
+          "role": "Full training provenance, parity cross-check, blinding audit, and diagnostic bp_rp reference polynomial"
+        },
+        "agis_intervals.csv": {
+          "sha256": "1687bded33af627471f6fa45b18f3db995ccf7f8fda25823904681de7c9036f6",
+          "role": "Gaia DR4 Fig. B.3 redigitized 32-granule reception-time OBMT intervals (vector-PDF approximation, not DPAC-certified)"
+        }
+      }
+    },
+    "m_dwarf": {
+      "module_name": "M_dwarf",
+      "template_name": "C_md_allsky_weighted_b3",
+      "template_version": "v1.0",
+      "status": "frozen",
+      "default_domain": {
+        "g_mag": [
+          9.5,
+          15.8
+        ],
+        "core_g_mag": 13.05,
+        "m_g_gt": 7.5,
+        "parallax_mas_gt": 1.0,
+        "nu_eff": [
+          1.24,
+          1.36
+        ],
+        "ipd_frac_multi_peak": 0,
+        "active_granules": "G02..G32",
+        "tau_bounds_mode": "fixed_red_no_clip"
+      },
+      "files": {
+        "C_md_allsky_weighted_b3.npz": {
+          "sha256": "acde6b510202110e6bb3f49545b0fc92836621f0d79330ccb0e0ee9a8b637132",
+          "role": "Frozen 32x2x3 red M-dwarf template coefficients and model spec"
+        },
+        "granule_boundaries_b3.json": {
+          "sha256": "13a30d98c4c825c36355bb1ccd2c8c7ad4fe14f741a0999097cfce358b6c5fb3",
+          "role": "Redigitized Fig. B.3 reception-time boundaries"
+        },
+        "C_md_allsky_weighted_b3_metadata.json": {
+          "sha256": "f16696ff0b99e6458ce0d94d3134f9910a28c9e3884ba709374649a87775533b",
+          "role": "Frozen red training, weight, and provenance metadata"
+        }
+      }
+    }
+  }
+}

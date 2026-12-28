@@ -1,0 +1,1491 @@
+{
+  "template_name": "C_bl_allsky_balanced",
+  "version": "v1.0",
+  "config_name": "L3_bal_vdown_cap10",
+  "agis_intervals_sha256": "1687bded33af627471f6fa45b18f3db995ccf7f8fda25823904681de7c9036f6",
+  "nu_ref": 1.8,
+  "nu_clip": [
+    1.66,
+    1.9
+  ],
+  "tau_quantiles": [
+    0.01,
+    0.99
+  ],
+  "tau_bounds": [
+    [
+      [
+        0.0,
+        1.0
+      ],
+      [
+        0.0,
+        1.0
+      ]
+    ],
+    [
+      [
+        -0.9693302293384223,
+        0.9793504471292511
+      ],
+      [
+        -0.9622498994276732,
+        0.9828757129300616
+      ]
+    ],
+    [
+      [
+        -0.9841842449479629,
+        0.9768933640433841
+      ],
+      [
+        -0.9820281464334881,
+        0.9748767378753964
+      ]
+    ],
+    [
+      [
+        -0.9838070028119309,
+        0.8556573152936373
+      ],
+      [
+        -0.9819595394848365,
+        0.8555306992899259
+      ]
+    ],
+    [
+      [
+        -0.9820407823216215,
+        0.9803180731235915
+      ],
+      [
+        -0.9828177570406434,
+        0.9832337526508964
+      ]
+    ],
+    [
+      [
+        -0.9763771428136558,
+        0.9748679935021904
+      ],
+      [
+        -0.9768050021431824,
+        0.9709241020110543
+      ]
+    ],
+    [
+      [
+        -0.9794052730009671,
+        0.9789625361174713
+      ],
+      [
+        -0.9745996972189354,
+        0.9811636314283603
+      ]
+    ],
+    [
+      [
+        -0.9804257081733817,
+        0.9896899926490111
+      ],
+      [
+        -0.9812125156297571,
+        0.9867268337399268
+      ]
+    ],
+    [
+      [
+        -0.9840750883734823,
+        0.9721537158464391
+      ],
+      [
+        -0.9816144528917876,
+        0.9734671037563911
+      ]
+    ],
+    [
+      [
+        -0.9783078771664186,
+        0.9811830702490321
+      ],
+      [
+        -0.9797037435051539,
+        0.9799690527873088
+      ]
+    ],
+    [
+      [
+        -0.9767952943827665,
+        0.9877904949315516
+      ],
+      [
+        -0.9858729842916348,
+        0.9830416847950246
+      ]
+    ],
+    [
+      [
+        -0.9801162939355631,
+        0.9812420529855251
+      ],
+      [
+        -0.9807315554711357,
+        0.9792970590041138
+      ]
+    ],
+    [
+      [
+        -0.9779444067949548,
+        0.976445620251059
+      ],
+      [
+        -0.9782467369366828,
+        0.9708465543101726
+      ]
+    ],
+    [
+      [
+        -0.9783983741177817,
+        0.9807553802670533
+      ],
+      [
+        -0.9780609342873915,
+        0.9826318367158703
+      ]
+    ],
+    [
+      [
+        -0.9754638447400035,
+        0.9724262978299179
+      ],
+      [
+        -0.976839617440643,
+        0.9741934570334095
+      ]
+    ],
+    [
+      [
+        -0.9761944918259904,
+        0.9760753093770745
+      ],
+      [
+        -0.9736906795024217,
+        0.9777706744957307
+      ]
+    ],
+    [
+      [
+        -0.9839373981003664,
+        0.9764137022682532
+      ],
+      [
+        -0.9858646572679876,
+        0.9788289312522406
+      ]
+    ],
+    [
+      [
+        -0.9721127308233066,
+        0.9243764412763568
+      ],
+      [
+        -0.9730328273438184,
+        0.9273267274602424
+      ]
+    ],
+    [
+      [
+        -0.9792084743468622,
+        0.9805219613023197
+      ],
+      [
+        -0.978284662618713,
+        0.9801196024892717
+      ]
+    ],
+    [
+      [
+        -0.9788256873682321,
+        0.9829429001607861
+      ],
+      [
+        -0.9819727652217214,
+        0.9789825594996001
+      ]
+    ],
+    [
+      [
+        -0.9860747666110947,
+        0.984918005323855
+      ],
+      [
+        -0.9858927394755768,
+        0.981805530510059
+      ]
+    ],
+    [
+      [
+        -0.9821015009050164,
+        0.9777191303167582
+      ],
+      [
+        -0.981296054578446,
+        0.9783849332908261
+      ]
+    ],
+    [
+      [
+        -0.984446316497813,
+        0.9789915886359672
+      ],
+      [
+        -0.9843608225241591,
+        0.9852335249522856
+      ]
+    ],
+    [
+      [
+        -0.9912034781403418,
+        0.9777375054039152
+      ],
+      [
+        -0.9888685103029933,
+        0.9769230910054498
+      ]
+    ],
+    [
+      [
+        -0.9712265466968755,
+        0.9730953536100483
+      ],
+      [
+        -0.9692498322316481,
+        0.9747878585266647
+      ]
+    ],
+    [
+      [
+        -0.9800498509799337,
+        0.980977845582095
+      ],
+      [
+        -0.9795991731234889,
+        0.9820829113144958
+      ]
+    ],
+    [
+      [
+        -0.9808653788759193,
+        0.8470227837027423
+      ],
+      [
+        -0.9858310304978788,
+        0.8457758436420952
+      ]
+    ],
+    [
+      [
+        -0.9752891530630634,
+        0.9807342346514643
+      ],
+      [
+        -0.9744273779028126,
+        0.9807101140941845
+      ]
+    ],
+    [
+      [
+        -0.9800227695402293,
+        0.9757713384780676
+      ],
+      [
+        -0.9784903389146119,
+        0.9733517126620775
+      ]
+    ],
+    [
+      [
+        -0.9704350572943087,
+        0.9754594591394529
+      ],
+      [
+        -0.9747824927684698,
+        0.9758828554064839
+      ]
+    ],
+    [
+      [
+        -0.9672874113591474,
+        0.9763155963628887
+      ],
+      [
+        -0.9661391145706951,
+        0.9718371052541549
+      ]
+    ],
+    [
+      [
+        -0.9635100682249531,
+        0.9831943909871994
+      ],
+      [
+        -0.9690100342987767,
+        0.9856701382121574
+      ]
+    ]
+  ],
+  "cells": [
+    {
+      "granule": 1,
+      "fov": 0,
+      "active": false,
+      "obmt_start": 1389.113,
+      "obmt_stop": 1424.315,
+      "tau_lo": 0.0,
+      "tau_hi": 1.0,
+      "n_sources": 0,
+      "n_transits_total": 0,
+      "n_transits_kept": 0,
+      "n_ultrablue_sources": 0,
+      "max_source_share": 0.0,
+      "nu_info_over_lambda": 0.0,
+      "c0_mas": 0.0,
+      "ct_mas": 0.0,
+      "cnu_mas_per_uminv": 0.0
+    },
+    {
+      "granule": 1,
+      "fov": 1,
+      "active": false,
+      "obmt_start": 1389.113,
+      "obmt_stop": 1424.315,
+      "tau_lo": 0.0,
+      "tau_hi": 1.0,
+      "n_sources": 0,
+      "n_transits_total": 0,
+      "n_transits_kept": 0,
+      "n_ultrablue_sources": 0,
+      "max_source_share": 0.0,
+      "nu_info_over_lambda": 0.0,
+      "c0_mas": 0.0,
+      "ct_mas": 0.0,
+      "cnu_mas_per_uminv": 0.0
+    },
+    {
+      "granule": 2,
+      "fov": 0,
+      "active": true,
+      "obmt_start": 1444.2,
+      "obmt_stop": 1696.0,
+      "tau_lo": -0.9693302293384223,
+      "tau_hi": 0.9793504471292511,
+      "n_sources": 1994,
+      "n_transits_total": 4147,
+      "n_transits_kept": 4128,
+      "n_ultrablue_sources": 489,
+      "max_source_share": 0.012321067043496415,
+      "nu_info_over_lambda": 39.942834871857876,
+      "c0_mas": 7.161918566075183e-05,
+      "ct_mas": -0.077841762289437,
+      "cnu_mas_per_uminv": -0.022925614550503817
+    },
+    {
+      "granule": 2,
+      "fov": 1,
+      "active": true,
+      "obmt_start": 1444.2,
+      "obmt_stop": 1696.0,
+      "tau_lo": -0.9622498994276732,
+      "tau_hi": 0.9828757129300616,
+      "n_sources": 1991,
+      "n_transits_total": 3960,
+      "n_transits_kept": 3937,
+      "n_ultrablue_sources": 482,
+      "max_source_share": 0.00848399918437728,
+      "nu_info_over_lambda": 35.35294392152141,
+      "c0_mas": -0.013507258222002149,
+      "ct_mas": 0.07041680670715196,
+      "cnu_mas_per_uminv": -0.06734507812533982
+    },
+    {
+      "granule": 3,
+      "fov": 0,
+      "active": true,
+      "obmt_start": 1696.0,
+      "obmt_stop": 1944.452,
+      "tau_lo": -0.9841842449479629,
+      "tau_hi": 0.9768933640433841,
+      "n_sources": 1798,
+      "n_transits_total": 3492,
+      "n_transits_kept": 3462,
+      "n_ultrablue_sources": 407,
+      "max_source_share": 0.01177458924518097,
+      "nu_info_over_lambda": 30.434671656225284,
+      "c0_mas": 0.016089962856546097,
+      "ct_mas": -0.008423813662157442,
+      "cnu_mas_per_uminv": 0.19062410563338142
+    },
+    {
+      "granule": 3,
+      "fov": 1,
+      "active": true,
+      "obmt_start": 1696.0,
+      "obmt_stop": 1944.452,
+      "tau_lo": -0.9820281464334881,
+      "tau_hi": 0.9748767378753964,
+      "n_sources": 1758,
+      "n_transits_total": 3256,
+      "n_transits_kept": 3247,
+      "n_ultrablue_sources": 391,
+      "max_source_share": 0.008990307417539862,
+      "nu_info_over_lambda": 27.10488257414023,
+      "c0_mas": -0.03052136280273879,
+      "ct_mas": -0.0363729552972525,
+      "cnu_mas_per_uminv": -0.31296917032485755
+    },
+    {
+      "granule": 4,
+      "fov": 0,
+      "active": true,
+      "obmt_start": 1944.452,
+      "obmt_stop": 2195.218,
+      "tau_lo": -0.9838070028119309,
+      "tau_hi": 0.8556573152936373,
+      "n_sources": 1846,
+      "n_transits_total": 3665,
+      "n_transits_kept": 3641,
+      "n_ultrablue_sources": 394,
+      "max_source_share": 0.011845174703658585,
+      "nu_info_over_lambda": 29.246908931948145,
+      "c0_mas": -0.02335621105060106,
+      "ct_mas": 0.053359355812597764,
+      "cnu_mas_per_uminv": -0.10076120387271899
+    },
+    {
+      "granule": 4,
+      "fov": 1,
+      "active": true,
+      "obmt_start": 1944.452,
+      "obmt_stop": 2195.218,
+      "tau_lo": -0.9819595394848365,
+      "tau_hi": 0.8555306992899259,
+      "n_sources": 1863,
+      "n_transits_total": 3511,
+      "n_transits_kept": 3490,
+      "n_ultrablue_sources": 400,
+      "max_source_share": 0.013787616668923662,
+      "nu_info_over_lambda": 25.241437707110205,
+      "c0_mas": 0.023657796555182426,
+      "ct_mas": -0.04616834803750046,
+      "cnu_mas_per_uminv": 0.16828477147188609
+    },
+    {
+      "granule": 5,
+      "fov": 0,
+      "active": true,
+      "obmt_start": 2195.218,
+      "obmt_stop": 2322.3,
+      "tau_lo": -0.9820407823216215,
+      "tau_hi": 0.9803180731235915,
+      "n_sources": 1273,
+      "n_transits_total": 1865,
+      "n_transits_kept": 1822,
+      "n_ultrablue_sources": 304,
+      "max_source_share": 0.023430185478898673,
+      "nu_info_over_lambda": 15.254021966400549,
+      "c0_mas": -0.049504943150217674,
+      "ct_mas": 0.0032198366114236095,
+      "cnu_mas_per_uminv": -0.06659654222040447
+    },
+    {
+      "granule": 5,
+      "fov": 1,
+      "active": true,
+      "obmt_start": 2195.218,
+      "obmt_stop": 2322.3,
+      "tau_lo": -0.9828177570406434,
+      "tau_hi": 0.9832337526508964,
+      "n_sources": 1298,
+      "n_transits_total": 1803,
+      "n_transits_kept": 1775,
+      "n_ultrablue_sources": 313,
+      "max_source_share": 0.01763184215420283,
+      "nu_info_over_lambda": 13.401304107041554,
+      "c0_mas": 0.03323911796442646,
+      "ct_mas": 0.0020297909361896805,
+      "cnu_mas_per_uminv": 0.03500726474198485
+    },
+    {
+      "granule": 6,
+      "fov": 0,
+      "active": true,
+      "obmt_start": 2401.559,
+      "obmt_stop": 2574.64,
+      "tau_lo": -0.9763771428136558,
+      "tau_hi": 0.9748679935021904,
+      "n_sources": 1740,
+      "n_transits_total": 2743,
+      "n_transits_kept": 2722,
+      "n_ultrablue_sources": 386,
+      "max_source_share": 0.02937397336675411,
+      "nu_info_over_lambda": 29.618078620301247,
+      "c0_mas": -0.004694924287454467,
+      "ct_mas": -0.01744581326435303,
+      "cnu_mas_per_uminv": -0.08767676454465244
+    },
+    {
+      "granule": 6,
+      "fov": 1,
+      "active": true,
+      "obmt_start": 2401.559,
+      "obmt_stop": 2574.64,
+      "tau_lo": -0.9768050021431824,
+      "tau_hi": 0.9709241020110543,
+      "n_sources": 1735,
+      "n_transits_total": 2580,
+      "n_transits_kept": 2553,
+      "n_ultrablue_sources": 386,
+      "max_source_share": 0.02755174796778213,
+      "nu_info_over_lambda": 27.64554473334907,
+      "c0_mas": 0.0031328696822474035,
+      "ct_mas": 0.0005259383190944237,
+      "cnu_mas_per_uminv": 0.12662815557136228
+    },
+    {
+      "granule": 7,
+      "fov": 0,
+      "active": true,
+      "obmt_start": 2575.672,
+      "obmt_stop": 2823.988,
+      "tau_lo": -0.9794052730009671,
+      "tau_hi": 0.9789625361174713,
+      "n_sources": 2228,
+      "n_transits_total": 4281,
+      "n_transits_kept": 4249,
+      "n_ultrablue_sources": 485,
+      "max_source_share": 0.013943692741856108,
+      "nu_info_over_lambda": 50.06626552839427,
+      "c0_mas": -0.020090650902582847,
+      "ct_mas": -0.028137106831027315,
+      "cnu_mas_per_uminv": -0.17647400850263628
+    },
+    {
+      "granule": 7,
+      "fov": 1,
+      "active": true,
+      "obmt_start": 2575.672,
+      "obmt_stop": 2823.988,
+      "tau_lo": -0.9745996972189354,
+      "tau_hi": 0.9811636314283603,
+      "n_sources": 2231,
+      "n_transits_total": 4152,
+      "n_transits_kept": 4121,
+      "n_ultrablue_sources": 484,
+      "max_source_share": 0.018543772160681322,
+      "nu_info_over_lambda": 43.260724411694724,
+      "c0_mas": -0.006198629852558667,
+      "ct_mas": 0.029250508954566323,
+      "cnu_mas_per_uminv": 0.1059004866913792
+    },
+    {
+      "granule": 8,
+      "fov": 0,
+      "active": true,
+      "obmt_start": 2823.988,
+      "obmt_stop": 3073.0,
+      "tau_lo": -0.9804257081733817,
+      "tau_hi": 0.9896899926490111,
+      "n_sources": 2008,
+      "n_transits_total": 3553,
+      "n_transits_kept": 3521,
+      "n_ultrablue_sources": 446,
+      "max_source_share": 0.017337183541555015,
+      "nu_info_over_lambda": 39.859145801683425,
+      "c0_mas": 0.012456843607552262,
+      "ct_mas": -0.022181993551261565,
+      "cnu_mas_per_uminv": 0.17098483270043532
+    },
+    {
+      "granule": 8,
+      "fov": 1,
+      "active": true,
+      "obmt_start": 2823.988,
+      "obmt_stop": 3073.0,
+      "tau_lo": -0.9812125156297571,
+      "tau_hi": 0.9867268337399268,
+      "n_sources": 1996,
+      "n_transits_total": 3351,
+      "n_transits_kept": 3320,
+      "n_ultrablue_sources": 462,
+      "max_source_share": 0.014012026671698756,
+      "nu_info_over_lambda": 33.26166779372862,
+      "c0_mas": -0.02906071643384961,
+      "ct_mas": -0.011749880173819255,
+      "cnu_mas_per_uminv": -0.15387781816292184
+    },
+    {
+      "granule": 9,
+      "fov": 0,
+      "active": true,
+      "obmt_start": 3073.0,
+      "obmt_stop": 3313.018,
+      "tau_lo": -0.9840750883734823,
+      "tau_hi": 0.9721537158464391,
+      "n_sources": 2080,
+      "n_transits_total": 3965,
+      "n_transits_kept": 3950,
+      "n_ultrablue_sources": 485,
+      "max_source_share": 0.013035898912531308,
+      "nu_info_over_lambda": 42.57396365546261,
+      "c0_mas": 0.021650317360269695,
+      "ct_mas": -0.01890074673813462,
+      "cnu_mas_per_uminv": 0.32537888249239083
+    },
+    {
+      "granule": 9,
+      "fov": 1,
+      "active": true,
+      "obmt_start": 3073.0,
+      "obmt_stop": 3313.018,
+      "tau_lo": -0.9816144528917876,
+      "tau_hi": 0.9734671037563911,
+      "n_sources": 2111,
+      "n_transits_total": 3763,
+      "n_transits_kept": 3735,
+      "n_ultrablue_sources": 498,
+      "max_source_share": 0.012119134181636345,
+      "nu_info_over_lambda": 37.21944578199099,
+      "c0_mas": -0.01920041319661886,
+      "ct_mas": -0.01437087777263493,
+      "cnu_mas_per_uminv": -0.20302688715627032
+    },
+    {
+      "granule": 10,
+      "fov": 0,
+      "active": true,
+      "obmt_start": 3313.018,
+      "obmt_stop": 3570.457,
+      "tau_lo": -0.9783078771664186,
+      "tau_hi": 0.9811830702490321,
+      "n_sources": 2198,
+      "n_transits_total": 4347,
+      "n_transits_kept": 4314,
+      "n_ultrablue_sources": 483,
+      "max_source_share": 0.011620897089716057,
+      "nu_info_over_lambda": 43.01838757986336,
+      "c0_mas": 0.0027422384170024804,
+      "ct_mas": 0.01428924948501124,
+      "cnu_mas_per_uminv": 0.16662302593476916
+    },
+    {
+      "granule": 10,
+      "fov": 1,
+      "active": true,
+      "obmt_start": 3313.018,
+      "obmt_stop": 3570.457,
+      "tau_lo": -0.9797037435051539,
+      "tau_hi": 0.9799690527873088,
+      "n_sources": 2177,
+      "n_transits_total": 4102,
+      "n_transits_kept": 4078,
+      "n_ultrablue_sources": 477,
+      "max_source_share": 0.008948084625272832,
+      "nu_info_over_lambda": 37.723957360971895,
+      "c0_mas": 0.009144426679291441,
+      "ct_mas": -0.01933631207162766,
+      "cnu_mas_per_uminv": 0.07550426461313385
+    },
+    {
+      "granule": 11,
+      "fov": 0,
+      "active": true,
+      "obmt_start": 3570.457,
+      "obmt_stop": 3817.942,
+      "tau_lo": -0.9767952943827665,
+      "tau_hi": 0.9877904949315516,
+      "n_sources": 1967,
+      "n_transits_total": 3476,
+      "n_transits_kept": 3447,
+      "n_ultrablue_sources": 459,
+      "max_source_share": 0.024280173542048505,
+      "nu_info_over_lambda": 32.62167626838851,
+      "c0_mas": -0.025085730599940913,
+      "ct_mas": 0.024847281072206236,
+      "cnu_mas_per_uminv": -0.07989781258649967
+    },
+    {
+      "granule": 11,
+      "fov": 1,
+      "active": true,
+      "obmt_start": 3570.457,
+      "obmt_stop": 3817.942,
+      "tau_lo": -0.9858729842916348,
+      "tau_hi": 0.9830416847950246,
+      "n_sources": 2003,
+      "n_transits_total": 3397,
+      "n_transits_kept": 3365,
+      "n_ultrablue_sources": 472,
+      "max_source_share": 0.008351259180843357,
+      "nu_info_over_lambda": 30.930319472479027,
+      "c0_mas": 0.032033609740797366,
+      "ct_mas": -0.015478775416163071,
+      "cnu_mas_per_uminv": 0.20044844117921892
+    },
+    {
+      "granule": 12,
+      "fov": 0,
+      "active": true,
+      "obmt_start": 3817.942,
+      "obmt_stop": 4112.463,
+      "tau_lo": -0.9801162939355631,
+      "tau_hi": 0.9812420529855251,
+      "n_sources": 2175,
+      "n_transits_total": 4425,
+      "n_transits_kept": 4382,
+      "n_ultrablue_sources": 479,
+      "max_source_share": 0.009703797942894698,
+      "nu_info_over_lambda": 40.85019161644128,
+      "c0_mas": -0.03160618690027983,
+      "ct_mas": 0.029178451555197642,
+      "cnu_mas_per_uminv": -0.20132310780074508
+    },
+    {
+      "granule": 12,
+      "fov": 1,
+      "active": true,
+      "obmt_start": 3817.942,
+      "obmt_stop": 4112.463,
+      "tau_lo": -0.9807315554711357,
+      "tau_hi": 0.9792970590041138,
+      "n_sources": 2154,
+      "n_transits_total": 4281,
+      "n_transits_kept": 4243,
+      "n_ultrablue_sources": 487,
+      "max_source_share": 0.012810220137920176,
+      "nu_info_over_lambda": 38.250108101079064,
+      "c0_mas": 0.01099865711497773,
+      "ct_mas": -0.024898577182941938,
+      "cnu_mas_per_uminv": 0.10761292142173938
+    },
+    {
+      "granule": 13,
+      "fov": 0,
+      "active": true,
+      "obmt_start": 4180.0,
+      "obmt_stop": 4427.466,
+      "tau_lo": -0.9779444067949548,
+      "tau_hi": 0.976445620251059,
+      "n_sources": 1803,
+      "n_transits_total": 3268,
+      "n_transits_kept": 3241,
+      "n_ultrablue_sources": 407,
+      "max_source_share": 0.0070865400438268325,
+      "nu_info_over_lambda": 33.33720862954415,
+      "c0_mas": -0.01466930175250504,
+      "ct_mas": 0.010600393841754227,
+      "cnu_mas_per_uminv": -0.11184900487872697
+    },
+    {
+      "granule": 13,
+      "fov": 1,
+      "active": true,
+      "obmt_start": 4180.0,
+      "obmt_stop": 4427.466,
+      "tau_lo": -0.9782467369366828,
+      "tau_hi": 0.9708465543101726,
+      "n_sources": 1826,
+      "n_transits_total": 3209,
+      "n_transits_kept": 3175,
+      "n_ultrablue_sources": 422,
+      "max_source_share": 0.006190644667354376,
+      "nu_info_over_lambda": 30.210118368973667,
+      "c0_mas": 0.0005997471958900472,
+      "ct_mas": -0.016229081787062456,
+      "cnu_mas_per_uminv": 0.1160836310017235
+    },
+    {
+      "granule": 14,
+      "fov": 0,
+      "active": true,
+      "obmt_start": 4427.466,
+      "obmt_stop": 4678.395,
+      "tau_lo": -0.9783983741177817,
+      "tau_hi": 0.9807553802670533,
+      "n_sources": 1768,
+      "n_transits_total": 3074,
+      "n_transits_kept": 3057,
+      "n_ultrablue_sources": 422,
+      "max_source_share": 0.013301585343991602,
+      "nu_info_over_lambda": 33.853074689737944,
+      "c0_mas": -0.010489780668451035,
+      "ct_mas": -0.0032131477642765287,
+      "cnu_mas_per_uminv": -0.16128605501473597
+    },
+    {
+      "granule": 14,
+      "fov": 1,
+      "active": true,
+      "obmt_start": 4427.466,
+      "obmt_stop": 4678.395,
+      "tau_lo": -0.9780609342873915,
+      "tau_hi": 0.9826318367158703,
+      "n_sources": 1818,
+      "n_transits_total": 2933,
+      "n_transits_kept": 2906,
+      "n_ultrablue_sources": 430,
+      "max_source_share": 0.014260057879100459,
+      "nu_info_over_lambda": 28.300271790681627,
+      "c0_mas": -0.008060997665490136,
+      "ct_mas": 0.012263855642454897,
+      "cnu_mas_per_uminv": 0.10967873179471015
+    },
+    {
+      "granule": 15,
+      "fov": 0,
+      "active": true,
+      "obmt_start": 4678.395,
+      "obmt_stop": 4928.533,
+      "tau_lo": -0.9754638447400035,
+      "tau_hi": 0.9724262978299179,
+      "n_sources": 1926,
+      "n_transits_total": 4057,
+      "n_transits_kept": 4017,
+      "n_ultrablue_sources": 414,
+      "max_source_share": 0.010661907421853892,
+      "nu_info_over_lambda": 44.04769611804235,
+      "c0_mas": -0.005878875433220232,
+      "ct_mas": -0.009196139291590655,
+      "cnu_mas_per_uminv": -0.030591546517953032
+    },
+    {
+      "granule": 15,
+      "fov": 1,
+      "active": true,
+      "obmt_start": 4678.395,
+      "obmt_stop": 4928.533,
+      "tau_lo": -0.976839617440643,
+      "tau_hi": 0.9741934570334095,
+      "n_sources": 1958,
+      "n_transits_total": 3938,
+      "n_transits_kept": 3887,
+      "n_ultrablue_sources": 417,
+      "max_source_share": 0.011222419091782364,
+      "nu_info_over_lambda": 38.8286819080364,
+      "c0_mas": -0.01974704528940472,
+      "ct_mas": 0.017585040899798492,
+      "cnu_mas_per_uminv": -0.005087680607490488
+    },
+    {
+      "granule": 16,
+      "fov": 0,
+      "active": true,
+      "obmt_start": 4928.533,
+      "obmt_stop": 5180.21,
+      "tau_lo": -0.9761944918259904,
+      "tau_hi": 0.9760753093770745,
+      "n_sources": 1982,
+      "n_transits_total": 4187,
+      "n_transits_kept": 4155,
+      "n_ultrablue_sources": 441,
+      "max_source_share": 0.019188892988835683,
+      "nu_info_over_lambda": 44.101289169479145,
+      "c0_mas": 0.00395131098484052,
+      "ct_mas": -0.008234832304556952,
+      "cnu_mas_per_uminv": 0.05542128765635903
+    },
+    {
+      "granule": 16,
+      "fov": 1,
+      "active": true,
+      "obmt_start": 4928.533,
+      "obmt_stop": 5180.21,
+      "tau_lo": -0.9736906795024217,
+      "tau_hi": 0.9777706744957307,
+      "n_sources": 1978,
+      "n_transits_total": 4055,
+      "n_transits_kept": 4027,
+      "n_ultrablue_sources": 443,
+      "max_source_share": 0.01444448549640744,
+      "nu_info_over_lambda": 38.03204784065146,
+      "c0_mas": -0.02175998824110809,
+      "ct_mas": -0.00815421203524007,
+      "cnu_mas_per_uminv": -0.12779811763503077
+    },
+    {
+      "granule": 17,
+      "fov": 0,
+      "active": true,
+      "obmt_start": 5180.21,
+      "obmt_stop": 5406.214,
+      "tau_lo": -0.9839373981003664,
+      "tau_hi": 0.9764137022682532,
+      "n_sources": 1847,
+      "n_transits_total": 2980,
+      "n_transits_kept": 2956,
+      "n_ultrablue_sources": 446,
+      "max_source_share": 0.016734815318460435,
+      "nu_info_over_lambda": 29.355407845758478,
+      "c0_mas": 0.01710057861354282,
+      "ct_mas": -0.004510439497243991,
+      "cnu_mas_per_uminv": 0.20710352432650792
+    },
+    {
+      "granule": 17,
+      "fov": 1,
+      "active": true,
+      "obmt_start": 5180.21,
+      "obmt_stop": 5406.214,
+      "tau_lo": -0.9858646572679876,
+      "tau_hi": 0.9788289312522406,
+      "n_sources": 1889,
+      "n_transits_total": 2907,
+      "n_transits_kept": 2895,
+      "n_ultrablue_sources": 459,
+      "max_source_share": 0.011615598274953422,
+      "nu_info_over_lambda": 26.245846000308603,
+      "c0_mas": -0.032074512041665386,
+      "ct_mas": -0.030812171129678344,
+      "cnu_mas_per_uminv": -0.32721048172551465
+    },
+    {
+      "granule": 18,
+      "fov": 0,
+      "active": true,
+      "obmt_start": 5409.454,
+      "obmt_stop": 5658.0,
+      "tau_lo": -0.9721127308233066,
+      "tau_hi": 0.9243764412763568,
+      "n_sources": 1935,
+      "n_transits_total": 3736,
+      "n_transits_kept": 3715,
+      "n_ultrablue_sources": 431,
+      "max_source_share": 0.013749146133144445,
+      "nu_info_over_lambda": 38.7103871217641,
+      "c0_mas": 0.02709948010222954,
+      "ct_mas": -0.008851546331988208,
+      "cnu_mas_per_uminv": 0.258534430620562
+    },
+    {
+      "granule": 18,
+      "fov": 1,
+      "active": true,
+      "obmt_start": 5409.454,
+      "obmt_stop": 5658.0,
+      "tau_lo": -0.9730328273438184,
+      "tau_hi": 0.9273267274602424,
+      "n_sources": 1917,
+      "n_transits_total": 3548,
+      "n_transits_kept": 3514,
+      "n_ultrablue_sources": 422,
+      "max_source_share": 0.016623243073559293,
+      "nu_info_over_lambda": 32.983884231778696,
+      "c0_mas": -0.028931901041828845,
+      "ct_mas": -0.0006908819067444184,
+      "cnu_mas_per_uminv": -0.20189688654454718
+    },
+    {
+      "granule": 19,
+      "fov": 0,
+      "active": true,
+      "obmt_start": 5658.0,
+      "obmt_stop": 5900.922,
+      "tau_lo": -0.9792084743468622,
+      "tau_hi": 0.9805219613023197,
+      "n_sources": 2121,
+      "n_transits_total": 3954,
+      "n_transits_kept": 3917,
+      "n_ultrablue_sources": 469,
+      "max_source_share": 0.010380562617409269,
+      "nu_info_over_lambda": 41.761415066064814,
+      "c0_mas": 0.02013924262302572,
+      "ct_mas": 0.00705357959607438,
+      "cnu_mas_per_uminv": 0.26701108106221677
+    },
+    {
+      "granule": 19,
+      "fov": 1,
+      "active": true,
+      "obmt_start": 5658.0,
+      "obmt_stop": 5900.922,
+      "tau_lo": -0.978284662618713,
+      "tau_hi": 0.9801196024892717,
+      "n_sources": 2121,
+      "n_transits_total": 3823,
+      "n_transits_kept": 3798,
+      "n_ultrablue_sources": 466,
+      "max_source_share": 0.013616466288121968,
+      "nu_info_over_lambda": 36.89558427669464,
+      "c0_mas": -0.018446539347093536,
+      "ct_mas": -0.005702627835381045,
+      "cnu_mas_per_uminv": -0.19353602014398963
+    },
+    {
+      "granule": 20,
+      "fov": 0,
+      "active": true,
+      "obmt_start": 5900.922,
+      "obmt_stop": 6153.911,
+      "tau_lo": -0.9788256873682321,
+      "tau_hi": 0.9829429001607861,
+      "n_sources": 2170,
+      "n_transits_total": 4148,
+      "n_transits_kept": 4122,
+      "n_ultrablue_sources": 520,
+      "max_source_share": 0.010501167441529586,
+      "nu_info_over_lambda": 48.33948997776328,
+      "c0_mas": 0.015865752905393583,
+      "ct_mas": 0.012831328321396532,
+      "cnu_mas_per_uminv": 0.2700411592462098
+    },
+    {
+      "granule": 20,
+      "fov": 1,
+      "active": true,
+      "obmt_start": 5900.922,
+      "obmt_stop": 6153.911,
+      "tau_lo": -0.9819727652217214,
+      "tau_hi": 0.9789825594996001,
+      "n_sources": 2175,
+      "n_transits_total": 3991,
+      "n_transits_kept": 3963,
+      "n_ultrablue_sources": 515,
+      "max_source_share": 0.011328115072046079,
+      "nu_info_over_lambda": 41.45888101030761,
+      "c0_mas": -0.022365111498971024,
+      "ct_mas": -0.009730648883045083,
+      "cnu_mas_per_uminv": -0.21512935863956859
+    },
+    {
+      "granule": 21,
+      "fov": 0,
+      "active": true,
+      "obmt_start": 6153.911,
+      "obmt_stop": 6405.652,
+      "tau_lo": -0.9860747666110947,
+      "tau_hi": 0.984918005323855,
+      "n_sources": 1791,
+      "n_transits_total": 3009,
+      "n_transits_kept": 2992,
+      "n_ultrablue_sources": 389,
+      "max_source_share": 0.010419749386079645,
+      "nu_info_over_lambda": 32.67030708666489,
+      "c0_mas": 0.0013753998047473768,
+      "ct_mas": 0.009794500134138953,
+      "cnu_mas_per_uminv": 0.10267022833843308
+    },
+    {
+      "granule": 21,
+      "fov": 1,
+      "active": true,
+      "obmt_start": 6153.911,
+      "obmt_stop": 6405.652,
+      "tau_lo": -0.9858927394755768,
+      "tau_hi": 0.981805530510059,
+      "n_sources": 1794,
+      "n_transits_total": 2801,
+      "n_transits_kept": 2783,
+      "n_ultrablue_sources": 377,
+      "max_source_share": 0.01128910209840947,
+      "nu_info_over_lambda": 26.66745269021551,
+      "c0_mas": 0.009683708777360443,
+      "ct_mas": -0.02168466505490271,
+      "cnu_mas_per_uminv": 0.05739833248233869
+    },
+    {
+      "granule": 22,
+      "fov": 0,
+      "active": true,
+      "obmt_start": 6405.652,
+      "obmt_stop": 6654.709,
+      "tau_lo": -0.9821015009050164,
+      "tau_hi": 0.9777191303167582,
+      "n_sources": 2113,
+      "n_transits_total": 4327,
+      "n_transits_kept": 4292,
+      "n_ultrablue_sources": 474,
+      "max_source_share": 0.010995969380368424,
+      "nu_info_over_lambda": 43.22857648193117,
+      "c0_mas": -0.028250912458702822,
+      "ct_mas": 0.0034621872787226494,
+      "cnu_mas_per_uminv": -0.08746675731366876
+    },
+    {
+      "granule": 22,
+      "fov": 1,
+      "active": true,
+      "obmt_start": 6405.652,
+      "obmt_stop": 6654.709,
+      "tau_lo": -0.981296054578446,
+      "tau_hi": 0.9783849332908261,
+      "n_sources": 2129,
+      "n_transits_total": 4135,
+      "n_transits_kept": 4105,
+      "n_ultrablue_sources": 492,
+      "max_source_share": 0.010354389049721505,
+      "nu_info_over_lambda": 38.56130122899205,
+      "c0_mas": 0.023406800572192205,
+      "ct_mas": -0.018641574375483177,
+      "cnu_mas_per_uminv": 0.1816653458878045
+    },
+    {
+      "granule": 23,
+      "fov": 0,
+      "active": true,
+      "obmt_start": 6654.709,
+      "obmt_stop": 6893.88,
+      "tau_lo": -0.984446316497813,
+      "tau_hi": 0.9789915886359672,
+      "n_sources": 1943,
+      "n_transits_total": 3544,
+      "n_transits_kept": 3522,
+      "n_ultrablue_sources": 464,
+      "max_source_share": 0.014051173735476416,
+      "nu_info_over_lambda": 35.33303730689952,
+      "c0_mas": -0.03737881792171824,
+      "ct_mas": 0.0035367693015478587,
+      "cnu_mas_per_uminv": -0.17865890690950118
+    },
+    {
+      "granule": 23,
+      "fov": 1,
+      "active": true,
+      "obmt_start": 6654.709,
+      "obmt_stop": 6893.88,
+      "tau_lo": -0.9843608225241591,
+      "tau_hi": 0.9852335249522856,
+      "n_sources": 1929,
+      "n_transits_total": 3359,
+      "n_transits_kept": 3346,
+      "n_ultrablue_sources": 476,
+      "max_source_share": 0.01109355945636231,
+      "nu_info_over_lambda": 31.18926615242769,
+      "c0_mas": 0.033503462342897763,
+      "ct_mas": -0.010622131701851622,
+      "cnu_mas_per_uminv": 0.28951370393032144
+    },
+    {
+      "granule": 24,
+      "fov": 0,
+      "active": true,
+      "obmt_start": 6893.88,
+      "obmt_stop": 7145.738,
+      "tau_lo": -0.9912034781403418,
+      "tau_hi": 0.9777375054039152,
+      "n_sources": 2132,
+      "n_transits_total": 4441,
+      "n_transits_kept": 4397,
+      "n_ultrablue_sources": 460,
+      "max_source_share": 0.011680974801635458,
+      "nu_info_over_lambda": 44.70885425479356,
+      "c0_mas": -0.058608100382515016,
+      "ct_mas": 0.014268124403428659,
+      "cnu_mas_per_uminv": -0.3925897681350624
+    },
+    {
+      "granule": 24,
+      "fov": 1,
+      "active": true,
+      "obmt_start": 6893.88,
+      "obmt_stop": 7145.738,
+      "tau_lo": -0.9888685103029933,
+      "tau_hi": 0.9769230910054498,
+      "n_sources": 2133,
+      "n_transits_total": 4248,
+      "n_transits_kept": 4219,
+      "n_ultrablue_sources": 468,
+      "max_source_share": 0.011945033282493649,
+      "nu_info_over_lambda": 37.86966145076121,
+      "c0_mas": 0.04421680349399087,
+      "ct_mas": -0.0045117748117863895,
+      "cnu_mas_per_uminv": 0.39356418827070355
+    },
+    {
+      "granule": 25,
+      "fov": 0,
+      "active": true,
+      "obmt_start": 7145.738,
+      "obmt_stop": 7447.699,
+      "tau_lo": -0.9712265466968755,
+      "tau_hi": 0.9730953536100483,
+      "n_sources": 2261,
+      "n_transits_total": 5103,
+      "n_transits_kept": 5074,
+      "n_ultrablue_sources": 510,
+      "max_source_share": 0.020133083370802756,
+      "nu_info_over_lambda": 50.59704481579972,
+      "c0_mas": -0.07254962125185799,
+      "ct_mas": 0.0026125293909937345,
+      "cnu_mas_per_uminv": -0.5199778830926188
+    },
+    {
+      "granule": 25,
+      "fov": 1,
+      "active": true,
+      "obmt_start": 7145.738,
+      "obmt_stop": 7447.699,
+      "tau_lo": -0.9692498322316481,
+      "tau_hi": 0.9747878585266647,
+      "n_sources": 2262,
+      "n_transits_total": 4853,
+      "n_transits_kept": 4816,
+      "n_ultrablue_sources": 519,
+      "max_source_share": 0.010036852547471014,
+      "nu_info_over_lambda": 46.377276849071286,
+      "c0_mas": 0.05438035313878992,
+      "ct_mas": -0.01939771783949963,
+      "cnu_mas_per_uminv": 0.4955370556266852
+    },
+    {
+      "granule": 26,
+      "fov": 0,
+      "active": true,
+      "obmt_start": 7449.454,
+      "obmt_stop": 7699.653,
+      "tau_lo": -0.9800498509799337,
+      "tau_hi": 0.980977845582095,
+      "n_sources": 1984,
+      "n_transits_total": 4020,
+      "n_transits_kept": 4006,
+      "n_ultrablue_sources": 476,
+      "max_source_share": 0.010665786473669623,
+      "nu_info_over_lambda": 45.91989781132386,
+      "c0_mas": -0.09180495881621055,
+      "ct_mas": 0.005661559564477208,
+      "cnu_mas_per_uminv": -0.6606558787773668
+    },
+    {
+      "granule": 26,
+      "fov": 1,
+      "active": true,
+      "obmt_start": 7449.454,
+      "obmt_stop": 7699.653,
+      "tau_lo": -0.9795991731234889,
+      "tau_hi": 0.9820829113144958,
+      "n_sources": 1941,
+      "n_transits_total": 3768,
+      "n_transits_kept": 3757,
+      "n_ultrablue_sources": 467,
+      "max_source_share": 0.008002317255418489,
+      "nu_info_over_lambda": 38.474131241443445,
+      "c0_mas": 0.060825977425907764,
+      "ct_mas": -0.009970406791267775,
+      "cnu_mas_per_uminv": 0.5482843238473695
+    },
+    {
+      "granule": 27,
+      "fov": 0,
+      "active": true,
+      "obmt_start": 7699.653,
+      "obmt_stop": 7947.31,
+      "tau_lo": -0.9808653788759193,
+      "tau_hi": 0.8470227837027423,
+      "n_sources": 1776,
+      "n_transits_total": 3187,
+      "n_transits_kept": 3182,
+      "n_ultrablue_sources": 362,
+      "max_source_share": 0.017675740236996636,
+      "nu_info_over_lambda": 35.1623309866735,
+      "c0_mas": -0.09282101329860105,
+      "ct_mas": 0.0021313360122469085,
+      "cnu_mas_per_uminv": -0.6554201778710563
+    },
+    {
+      "granule": 27,
+      "fov": 1,
+      "active": true,
+      "obmt_start": 7699.653,
+      "obmt_stop": 7947.31,
+      "tau_lo": -0.9858310304978788,
+      "tau_hi": 0.8457758436420952,
+      "n_sources": 1793,
+      "n_transits_total": 3125,
+      "n_transits_kept": 3112,
+      "n_ultrablue_sources": 373,
+      "max_source_share": 0.010106686317324443,
+      "nu_info_over_lambda": 30.356184476789103,
+      "c0_mas": 0.07122369084453124,
+      "ct_mas": 0.01817811168265379,
+      "cnu_mas_per_uminv": 0.5801871258168767
+    },
+    {
+      "granule": 28,
+      "fov": 0,
+      "active": true,
+      "obmt_start": 7947.31,
+      "obmt_stop": 8198.899,
+      "tau_lo": -0.9752891530630634,
+      "tau_hi": 0.9807342346514643,
+      "n_sources": 2023,
+      "n_transits_total": 4338,
+      "n_transits_kept": 4332,
+      "n_ultrablue_sources": 477,
+      "max_source_share": 0.01031937425561116,
+      "nu_info_over_lambda": 45.47122704045992,
+      "c0_mas": -0.09536645411724619,
+      "ct_mas": -0.016551888533776402,
+      "cnu_mas_per_uminv": -0.6830834175900342
+    },
+    {
+      "granule": 28,
+      "fov": 1,
+      "active": true,
+      "obmt_start": 7947.31,
+      "obmt_stop": 8198.899,
+      "tau_lo": -0.9744273779028126,
+      "tau_hi": 0.9807101140941845,
+      "n_sources": 1975,
+      "n_transits_total": 4050,
+      "n_transits_kept": 4020,
+      "n_ultrablue_sources": 459,
+      "max_source_share": 0.008337090923824073,
+      "nu_info_over_lambda": 39.372829437875815,
+      "c0_mas": 0.05509214366570497,
+      "ct_mas": 0.008558865280351944,
+      "cnu_mas_per_uminv": 0.5333360988047874
+    },
+    {
+      "granule": 29,
+      "fov": 0,
+      "active": true,
+      "obmt_start": 8198.899,
+      "obmt_stop": 8345.813,
+      "tau_lo": -0.9800227695402293,
+      "tau_hi": 0.9757713384780676,
+      "n_sources": 1470,
+      "n_transits_total": 2197,
+      "n_transits_kept": 2187,
+      "n_ultrablue_sources": 324,
+      "max_source_share": 0.0076400389654866984,
+      "nu_info_over_lambda": 23.497796889873076,
+      "c0_mas": -0.08793123994876695,
+      "ct_mas": -0.02551755731765396,
+      "cnu_mas_per_uminv": -0.5793095897098549
+    },
+    {
+      "granule": 29,
+      "fov": 1,
+      "active": true,
+      "obmt_start": 8198.899,
+      "obmt_stop": 8345.813,
+      "tau_lo": -0.9784903389146119,
+      "tau_hi": 0.9733517126620775,
+      "n_sources": 1472,
+      "n_transits_total": 2095,
+      "n_transits_kept": 2077,
+      "n_ultrablue_sources": 340,
+      "max_source_share": 0.007059896538290814,
+      "nu_info_over_lambda": 20.152453848057753,
+      "c0_mas": 0.05352821434311072,
+      "ct_mas": 0.027495618090203747,
+      "cnu_mas_per_uminv": 0.4944579180706561
+    },
+    {
+      "granule": 30,
+      "fov": 0,
+      "active": true,
+      "obmt_start": 8361.01,
+      "obmt_stop": 8606.727,
+      "tau_lo": -0.9704350572943087,
+      "tau_hi": 0.9754594591394529,
+      "n_sources": 2048,
+      "n_transits_total": 3832,
+      "n_transits_kept": 3814,
+      "n_ultrablue_sources": 447,
+      "max_source_share": 0.02569482776007075,
+      "nu_info_over_lambda": 41.02626197732269,
+      "c0_mas": -0.07312117998205128,
+      "ct_mas": 0.023899686244021487,
+      "cnu_mas_per_uminv": -0.5311373816956956
+    },
+    {
+      "granule": 30,
+      "fov": 1,
+      "active": true,
+      "obmt_start": 8361.01,
+      "obmt_stop": 8606.727,
+      "tau_lo": -0.9747824927684698,
+      "tau_hi": 0.9758828554064839,
+      "n_sources": 2071,
+      "n_transits_total": 3662,
+      "n_transits_kept": 3648,
+      "n_ultrablue_sources": 465,
+      "max_source_share": 0.020870681817607154,
+      "nu_info_over_lambda": 34.74575264171247,
+      "c0_mas": 0.045002250926924434,
+      "ct_mas": -0.00999121825719487,
+      "cnu_mas_per_uminv": 0.4391074654730582
+    },
+    {
+      "granule": 31,
+      "fov": 0,
+      "active": true,
+      "obmt_start": 8606.727,
+      "obmt_stop": 8859.008,
+      "tau_lo": -0.9672874113591474,
+      "tau_hi": 0.9763155963628887,
+      "n_sources": 2153,
+      "n_transits_total": 3996,
+      "n_transits_kept": 3978,
+      "n_ultrablue_sources": 501,
+      "max_source_share": 0.014456704432268874,
+      "nu_info_over_lambda": 39.36733475544634,
+      "c0_mas": -0.059025238279102915,
+      "ct_mas": -0.04543107984204185,
+      "cnu_mas_per_uminv": -0.43778916163460085
+    },
+    {
+      "granule": 31,
+      "fov": 1,
+      "active": true,
+      "obmt_start": 8606.727,
+      "obmt_stop": 8859.008,
+      "tau_lo": -0.9661391145706951,
+      "tau_hi": 0.9718371052541549,
+      "n_sources": 2147,
+      "n_transits_total": 3839,
+      "n_transits_kept": 3809,
+      "n_ultrablue_sources": 486,
+      "max_source_share": 0.008367983609619937,
+      "nu_info_over_lambda": 34.77157256152088,
+      "c0_mas": 0.03176000434802046,
+      "ct_mas": 0.024392429423893188,
+      "cnu_mas_per_uminv": 0.3474379289134706
+    },
+    {
+      "granule": 32,
+      "fov": 0,
+      "active": true,
+      "obmt_start": 8859.008,
+      "obmt_stop": 9100.296,
+      "tau_lo": -0.9635100682249531,
+      "tau_hi": 0.9831943909871994,
+      "n_sources": 2245,
+      "n_transits_total": 4352,
+      "n_transits_kept": 4324,
+      "n_ultrablue_sources": 524,
+      "max_source_share": 0.006954565708378798,
+      "nu_info_over_lambda": 44.85049784876371,
+      "c0_mas": -0.0375953375161541,
+      "ct_mas": -0.009679891388018972,
+      "cnu_mas_per_uminv": -0.298924020091275
+    },
+    {
+      "granule": 32,
+      "fov": 1,
+      "active": true,
+      "obmt_start": 8859.008,
+      "obmt_stop": 9100.296,
+      "tau_lo": -0.9690100342987767,
+      "tau_hi": 0.9856701382121574,
+      "n_sources": 2206,
+      "n_transits_total": 4092,
+      "n_transits_kept": 4057,
+      "n_ultrablue_sources": 519,
+      "max_source_share": 0.009489463996513526,
+      "nu_info_over_lambda": 38.63796284532772,
+      "c0_mas": 0.011163169544892786,
+      "ct_mas": 0.008014450316432553,
+      "cnu_mas_per_uminv": 0.25081524461317467
+    }
+  ]
+}

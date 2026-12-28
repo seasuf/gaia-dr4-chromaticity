@@ -1,0 +1,50 @@
+cff-version: 1.2.0
+title: "gaia_chromaticity: Empirical Chromaticity Templates for Gaia DR4 Epoch Astrometry"
+message: "If you use this software, the frozen chromaticity templates, or the companion machine-readable catalogs, please cite both the software release and the accompanying ApJS paper."
+type: software
+version: "1.0.0"
+license: MIT
+repository-code: "https://github.com/seasuf/gaia-dr4-chromaticity"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.XXXXXXX"
+    description: "Zenodo archive placeholder (to be finalized upon publication)"
+authors:
+  - given-names: You
+    family-names: Wu
+    email: wuyou@nao.cas.cn
+    orcid: "https://orcid.org/0000-0002-3616-9268"
+    affiliation: "Key Laboratory of Space Astronomy and Technology, National Astronomical Observatories, Chinese Academy of Sciences, Beijing 100101, PR China"
+  - given-names: Jiao
+    family-names: Li
+    email: lijiao@ynao.ac.cn
+    orcid: "https://orcid.org/0000-0002-2577-1990"
+    affiliation: "Yunnan Observatories, Chinese Academy of Sciences, Kunming 650216, PR China"
+  - given-names: Chao
+    family-names: Liu
+    email: liuchao@nao.cas.cn
+    orcid: "https://orcid.org/0000-0002-1802-6917"
+    affiliation: "Key Laboratory of Space Astronomy and Technology, National Astronomical Observatories, Chinese Academy of Sciences, Beijing 100101, PR China"
+keywords:
+  - Gaia DR4
+  - epoch astrometry
+  - chromaticity calibration
+  - astrometric binary stars
+  - M dwarfs
+  - hot subdwarfs
+  - white dwarfs
+preferred-citation:
+  type: article
+  title: "Empirical Chromaticity Templates for Gaia DR4 Epoch Astrometry: Calibration, Binary-Orbit Validation, and Software"
+  authors:
+    - given-names: You
+      family-names: Wu
+      orcid: "https://orcid.org/0000-0002-3616-9268"
+    - given-names: Jiao
+      family-names: Li
+      orcid: "https://orcid.org/0000-0002-2577-1990"
+    - given-names: Chao
+      family-names: Liu
+      orcid: "https://orcid.org/0000-0002-1802-6917"
+  journal: "The Astrophysical Journal Supplement Series"
+  year: 2026

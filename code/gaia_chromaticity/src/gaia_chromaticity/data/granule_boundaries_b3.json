@@ -1,0 +1,169 @@
+{
+  "version": "gaia-dr4-fig-b3-redigitized-v1.0",
+  "provenance": "Independent vector-PDF approximation of Gaia DR4 Fig. B.3 (Hernandez et al. 2026). Not a DPAC-certified calibration table.",
+  "source_reference": "Hernandez et al. (2026), Appendix B, Figure B.3; frozen for C_md_allsky_weighted_b3 (Table A1 of Wu, Li, & Liu 2026, ApJS)",
+  "boundary_count": 32,
+  "revision_note": "Frozen 32-granule OBMT boundary sequence used by C_md_allsky_weighted_b3 (agrees with agis_intervals.csv within <= 0.185 rev across all 32 granules).",
+  "granules": [
+    {
+      "id": "G01",
+      "obmt_beg": 1389.12,
+      "obmt_end": 1424.14
+    },
+    {
+      "id": "G02",
+      "obmt_beg": 1444.05,
+      "obmt_end": 1696.0
+    },
+    {
+      "id": "G03",
+      "obmt_beg": 1696.0,
+      "obmt_end": 1944.3
+    },
+    {
+      "id": "G04",
+      "obmt_beg": 1944.3,
+      "obmt_end": 2195.35
+    },
+    {
+      "id": "G05",
+      "obmt_beg": 2195.35,
+      "obmt_end": 2322.17
+    },
+    {
+      "id": "G06",
+      "obmt_beg": 2401.43,
+      "obmt_end": 2574.7
+    },
+    {
+      "id": "G07",
+      "obmt_beg": 2575.8,
+      "obmt_end": 2823.9
+    },
+    {
+      "id": "G08",
+      "obmt_beg": 2823.9,
+      "obmt_end": 3073.11
+    },
+    {
+      "id": "G09",
+      "obmt_beg": 3073.11,
+      "obmt_end": 3313.1
+    },
+    {
+      "id": "G10",
+      "obmt_beg": 3313.1,
+      "obmt_end": 3570.42
+    },
+    {
+      "id": "G11",
+      "obmt_beg": 3570.42,
+      "obmt_end": 3817.78
+    },
+    {
+      "id": "G12",
+      "obmt_beg": 3817.78,
+      "obmt_end": 4112.34
+    },
+    {
+      "id": "G13",
+      "obmt_beg": 4180.17,
+      "obmt_end": 4427.53
+    },
+    {
+      "id": "G14",
+      "obmt_beg": 4427.53,
+      "obmt_end": 4678.21
+    },
+    {
+      "id": "G15",
+      "obmt_beg": 4678.21,
+      "obmt_end": 4928.53
+    },
+    {
+      "id": "G16",
+      "obmt_beg": 4928.53,
+      "obmt_end": 5180.32
+    },
+    {
+      "id": "G17",
+      "obmt_beg": 5180.32,
+      "obmt_end": 5406.3
+    },
+    {
+      "id": "G18",
+      "obmt_beg": 5409.62,
+      "obmt_end": 5658.09
+    },
+    {
+      "id": "G19",
+      "obmt_beg": 5658.09,
+      "obmt_end": 5901.03
+    },
+    {
+      "id": "G20",
+      "obmt_beg": 5901.03,
+      "obmt_end": 6153.92
+    },
+    {
+      "id": "G21",
+      "obmt_beg": 6153.92,
+      "obmt_end": 6405.71
+    },
+    {
+      "id": "G22",
+      "obmt_beg": 6405.71,
+      "obmt_end": 6654.55
+    },
+    {
+      "id": "G23",
+      "obmt_beg": 6654.55,
+      "obmt_end": 6893.8
+    },
+    {
+      "id": "G24",
+      "obmt_beg": 6893.8,
+      "obmt_end": 7145.59
+    },
+    {
+      "id": "G25",
+      "obmt_beg": 7145.59,
+      "obmt_end": 7447.88
+    },
+    {
+      "id": "G26",
+      "obmt_beg": 7449.36,
+      "obmt_end": 7699.67
+    },
+    {
+      "id": "G27",
+      "obmt_beg": 7699.67,
+      "obmt_end": 7947.41
+    },
+    {
+      "id": "G28",
+      "obmt_beg": 7947.41,
+      "obmt_end": 8198.82
+    },
+    {
+      "id": "G29",
+      "obmt_beg": 8198.82,
+      "obmt_end": 8345.92
+    },
+    {
+      "id": "G30",
+      "obmt_beg": 8361.03,
+      "obmt_end": 8606.55
+    },
+    {
+      "id": "G31",
+      "obmt_beg": 8606.55,
+      "obmt_end": 8859.08
+    },
+    {
+      "id": "G32",
+      "obmt_beg": 8859.08,
+      "obmt_end": 9100.17
+    }
+  ]
+}
