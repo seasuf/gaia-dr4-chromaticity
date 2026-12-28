@@ -4,7 +4,8 @@ Community data and software release (`v1.0.0`) accompanying the *Astrophysical J
 
 > **Empirical Chromaticity Templates for *Gaia* DR4 Epoch Astrometry: Calibration, Binary-Orbit Validation, and Software**  
 > You Wu, Jiao Li, and Chao Liu  
-> Corresponding authors: You Wu (`wuyou@nao.cas.cn`), Chao Liu (`liuchao@nao.cas.cn`)
+> Corresponding authors: You Wu (`wuyou@nao.cas.cn`), Chao Liu (`liuchao@nao.cas.cn`)  
+> Zenodo archive (`v1.0.0`): [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25728822.svg)](https://doi.org/10.5281/zenodo.25728822)
 
 This self-contained repository distributes the MIT-licensed Python package `gaia_chromaticity` (`v1.0.0`), the two SHA-256-locked 192-parameter empirical along-scan (AL) chromaticity templates (`C_md_allsky_weighted_b3` for M dwarfs and `C_bl_allsky_balanced` for extreme-blue stars), all eight frozen machine-readable companion CSV tables (including complete 12-parameter Thiele–Innes + Campbell orbital solutions and unified $1\sigma$ formal & *Gaia*-NSS excess-jitter uncertainties for all binary validation cohorts), a per-epoch reproducibility, covariance, and injection–recovery bundle covering all 367 Section 4 validation sources plus 76 M-dwarf and 76 extreme-blue bright ($G \le 14.5$) sky-disjoint single stars (`reproducibility/`, $N = 512$ unique sources, with 7 bright blue singles shared with `blue_31`), and standalone observational/benchmark summaries plus the deterministic figure script to regenerate all eight publication figures offline.
 

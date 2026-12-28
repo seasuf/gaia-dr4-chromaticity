@@ -3,7 +3,7 @@
 Manuscript: **Empirical Chromaticity Templates for *Gaia* DR4 Epoch Astrometry: Calibration, Binary-Orbit Validation, and Software**  
 Authors: You Wu, Jiao Li, and Chao Liu (Corresponding authors: You Wu, `wuyou@nao.cas.cn`; Chao Liu, `liuchao@nao.cas.cn`)  
 Journal: *The Astrophysical Journal Supplement Series* (ApJS)  
-Citation metadata: [`CITATION.cff`](CITATION.cff) (`7501473d4adb7a21c877cf9298c9a1a1b1751db8cbb3e889d85a6b7b672263cb`)
+Citation metadata: [`CITATION.cff`](CITATION.cff) (`b4e81c52a6af39dbefdffcab0e2f588fcb5f8304bc83c996afab2ca88b31a571`)
 
 This manifest binds the released Python package (`gaia_chromaticity v1.0.0`), the seven bundled calibration artifacts, all **eight** frozen machine-readable companion CSV tables, the eight standalone observational and benchmark summary files used (together with the companion CSV tables and bundled templates) to regenerate all eight publication figures offline, and the standalone per-epoch reproducibility, analytical covariance, and injection–recovery bundle (`reproducibility/`, covering all 367 Section 4 validation sources [734 full-series solutions] plus 76 M-dwarf and 76 Galactic-field extreme-blue bright $G \le 14.5$ sky-disjoint singles for Section 4.5 / Figure 8(c)–(d), $N = 512$ unique sources, with 7 bright blue singles shared with `blue_31`).
 
