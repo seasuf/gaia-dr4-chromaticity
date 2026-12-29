@@ -1,4 +1,4 @@
-"""Gaia DR4 Empirical Epoch AL Chromaticity Calibration Tool (v1.0.0).
+"""Gaia DR4 Empirical Epoch AL Chromaticity Calibration Tool (v1.0.1).
 
 Public modules
 --------------

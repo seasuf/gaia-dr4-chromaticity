@@ -20,7 +20,7 @@ from typing import Any, Sequence
 
 import numpy as np
 
-PACKAGE_VERSION = "1.0.0"
+PACKAGE_VERSION = "1.0.1"
 
 # Exact reception / barycentric time-scale constants
 J2015_NS: np.int64 = np.int64(182625) * np.int64(864_000_000_000)  # 1826.25 * 8.64e13 ns

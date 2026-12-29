@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gaia-chromaticity"
-version = "1.0.0"
+version = "1.0.1"
 description = "Empirical along-scan chromaticity templates and correction software for Gaia DR4 epoch astrometry (ApJS companion release; frozen M_dwarf and Blue_allsky_extreme modules)"
 readme = "README.md"
 license = {text = "MIT"}
@@ -27,6 +27,11 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Topic :: Scientific/Engineering :: Astronomy",
 ]
+
+[project.urls]
+Homepage = "https://github.com/seasuf/gaia-dr4-chromaticity"
+Repository = "https://github.com/seasuf/gaia-dr4-chromaticity"
+Archive = "https://doi.org/10.5281/zenodo.25728821"
 
 [project.scripts]
 gaia-chromaticity = "gaia_chromaticity.cli:main"

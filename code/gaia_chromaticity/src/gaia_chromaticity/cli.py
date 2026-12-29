@@ -792,7 +792,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="gaia-chromaticity",
         description=(
-            "Gaia DR4 empirical epoch AL chromaticity correction tool v1.0.0 "
+            "Gaia DR4 empirical epoch AL chromaticity correction tool v1.0.1 "
             "(M_dwarf C_md_allsky_weighted_b3 + Blue_allsky_extreme C_bl_allsky_balanced)."
         ),
     )

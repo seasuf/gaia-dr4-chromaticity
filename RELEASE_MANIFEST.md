@@ -1,11 +1,11 @@
-# Release Manifest — `gaia_chromaticity` (`v1.0.0`) & Companion ApJS Data
+# Release Manifest — `gaia_chromaticity` (`v1.0.1`) & Companion ApJS Data
 
 Manuscript: **Empirical Chromaticity Templates for *Gaia* DR4 Epoch Astrometry: Calibration, Binary-Orbit Validation, and Software**  
 Authors: You Wu, Jiao Li, and Chao Liu (Corresponding authors: You Wu, `wuyou@nao.cas.cn`; Chao Liu, `liuchao@nao.cas.cn`)  
 Journal: *The Astrophysical Journal Supplement Series* (ApJS)  
-Citation metadata: [`CITATION.cff`](CITATION.cff) (`b4e81c52a6af39dbefdffcab0e2f588fcb5f8304bc83c996afab2ca88b31a571`)
+Citation metadata: [`CITATION.cff`](CITATION.cff) (`067b5fe0d03818c348fdc3899ed65dc08f6bfdbebd75f1b43da9011c15544de6`)
 
-This manifest binds the released Python package (`gaia_chromaticity v1.0.0`), the seven bundled calibration artifacts, all **eight** frozen machine-readable companion CSV tables, the eight standalone observational and benchmark summary files used (together with the companion CSV tables and bundled templates) to regenerate all eight publication figures offline, and the standalone per-epoch reproducibility, analytical covariance, and injection–recovery bundle (`reproducibility/`, covering all 367 Section 4 validation sources [734 full-series solutions] plus 76 M-dwarf and 76 Galactic-field extreme-blue bright $G \le 14.5$ sky-disjoint singles for Section 4.5 / Figure 8(c)–(d), $N = 512$ unique sources, with 7 bright blue singles shared with `blue_31`).
+This manifest binds the released Python package (`gaia_chromaticity v1.0.1`), the seven bundled calibration artifacts, all **eight** frozen machine-readable companion CSV tables, the eight standalone observational and benchmark summary files used (together with the companion CSV tables and bundled templates) to regenerate all eight publication figures offline, and the standalone per-epoch reproducibility, analytical covariance, and injection–recovery bundle (`reproducibility/`, covering all 367 Section 4 validation sources [734 full-series solutions] plus 76 M-dwarf and 76 Galactic-field extreme-blue bright $G \le 14.5$ sky-disjoint singles for Section 4.5 / Figure 8(c)–(d), $N = 512$ unique sources, with 7 bright blue singles shared with `blue_31`).
 
 ---
 
@@ -84,7 +84,7 @@ Per-transit astrometry (`40,825` transit rows across `512` unique sources: `30,1
 | `reproducibility/blue_105_official_12p_cov.npz` | Exact $12 \times 12$ formal covariances `(105, 12, 12)` for `raw` & `new` + $\boldsymbol{\theta}_{12}$, `jit_mas`, `rescaled_scale`, $\chi^2$, `dof`, Fisher condition numbers | `eb3d36dae9501a26aad31236c81e29f4b030ae05d1585a83011fb8481059372f` |
 | `reproducibility/red_76_bright_single_epochs.csv` | 4,944 per-transit astrometry rows for 76 sky-disjoint bright ($G \le 14.5$) M-dwarf singles (zero overlap with training or validation cohorts) | `9bd5d5b25f329a88d31bb8167782261ca75697bb20f4e7d006277492148436e6` |
 | `reproducibility/blue_76_bright_single_epochs.csv` | 5,719 per-transit astrometry rows for 76 sky-disjoint bright ($13.0 \le G \le 14.5$, $\varpi > 0.10\,\mathrm{mas}$) Galactic-field extreme-blue singles (zero ID/L4/L5 overlap with `frozen_2805`, zero overlap with `blue_105`; 7 shared with `blue_31` + 69 newly archived) | `2cc59fe26b814a3ed2196c35fc7a4007a4745ae6fa2a53d4a7e2d38029668045` |
-| `reproducibility/run_injection_recovery.py` | Deterministic offline $G \le 14.5$ single-star 12p injection–recovery runner (regenerates `figures/data/injection_recovery_g145_summary.json`) | `2c795fb1f9ae01d1b6f519d263ed11cfc3d481a0303150ab7c9a5457a150a2ce` |
+| `reproducibility/run_injection_recovery.py` | Deterministic offline $G \le 14.5$ single-star 12p injection–recovery runner (regenerates `figures/data/injection_recovery_g145_summary.json`) | `03ceed58b1b8f5047537b886228da2a9d4556188dc08bf72ee0caf86dc735d82` |
 | `reproducibility/README.md` | Schema, 5p & 12p Thiele–Innes / Campbell equations, covariance conventions, CLI usage | `a4cb9f3c2c52f9e34a66774644f23345b8c4cf463f886d0232b88c79658daf35` |
 
 ---

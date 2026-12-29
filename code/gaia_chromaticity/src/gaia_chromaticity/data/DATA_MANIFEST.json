@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "package_name": "gaia_chromaticity",
-  "package_version": "1.0.0",
+  "package_version": "1.0.1",
   "freeze_date_utc": "2026-12-19",
   "modules": {
     "blue": {

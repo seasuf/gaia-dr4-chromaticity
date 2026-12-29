@@ -1,6 +1,6 @@
 # Bundled Frozen Calibration Artifacts (`data/`)
 
-This directory holds the seven verbatim frozen calibration files required by `gaia_chromaticity` (`v1.0.0`), verified against `DATA_MANIFEST.json` and `PACKAGE_LOCK.sha256`. Do not modify or re-save these frozen files.
+This directory holds the seven verbatim frozen calibration files required by `gaia_chromaticity` (`v1.0.1`), verified against `DATA_MANIFEST.json` and `PACKAGE_LOCK.sha256`. Do not modify or re-save these frozen files.
 
 ## Frozen `Blue_allsky_extreme` (`C_bl_allsky_balanced`) Files
 

@@ -457,7 +457,7 @@ class TestMDwarfCLI(unittest.TestCase):
             check=False,
         )
         self.assertEqual(ver_proc.returncode, 0, msg=ver_proc.stderr)
-        self.assertIn("1.0.0", ver_proc.stdout)
+        self.assertIn("1.0.1", ver_proc.stdout)
 
         ex_script = PKG_ROOT / "examples" / "run_example.py"
         proc = subprocess.run(

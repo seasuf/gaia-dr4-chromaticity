@@ -1,6 +1,6 @@
 # `gaia_chromaticity`
 
-Public release (`v1.0.0`) of the empirical *Gaia* DR4 epoch along-scan (AL) chromaticity correction package accompanying the *Astrophysical Journal Supplement Series* (ApJS) manuscript:
+Public release (`v1.0.1`) of the empirical *Gaia* DR4 epoch along-scan (AL) chromaticity correction package accompanying the *Astrophysical Journal Supplement Series* (ApJS) manuscript:
 
 > **Empirical Chromaticity Templates for *Gaia* DR4 Epoch Astrometry: Calibration, Binary-Orbit Validation, and Software**  
 > You Wu, Jiao Li, and Chao Liu (Corresponding authors: You Wu, `wuyou@nao.cas.cn`; Chao Liu, `liuchao@nao.cas.cn`)
@@ -23,7 +23,7 @@ For active *Gaia* DR4 AGIS Effect 5 granules `G02..G32` (`j = 1..31`) and Field 
 
 $$t_p(j, f, \tau, \nu_{\mathrm{eff}}) = c_0[j, f] + c_\tau[j, f]\,\tilde{\tau} + c_\nu[j, f]\,\bigl(\tilde{\nu}_{\mathrm{eff}} - \nu_{\mathrm{ref}}\bigr)$$
 
-- **M-dwarf module (`C_md_allsky_weighted_b3`)**: $\nu_{\mathrm{ref}} = 1.31\,\mu\mathrm{m}^{-1}$, $\tilde{\nu}_{\mathrm{eff}} = \mathrm{clip}(\nu_{\mathrm{eff}}, 1.24, 1.36)$, and unclipped reception-time phase $\tilde{\tau} = \tau \in [-1, +1]$ mapped onto `granule_boundaries_b3.json`.
+- **M-dwarf module (`C_md_allsky_weighted_b3`)**: $\nu_{\mathrm{ref}} = 1.31\,\mu\mathrm{m}^{-1}$, $\tilde{\nu}_{\mathrm{eff}} = \mathrm{clip}(\nu_{\mathrm{eff}}, 1.24, 1.36)$, and unclipped reception-time phase $\tilde{\tau} = \tau \in [-1, +1)$ mapped onto `granule_boundaries_b3.json`.
 - **Extreme-blue module (`C_bl_allsky_balanced`)**: $\nu_{\mathrm{ref}} = 1.80\,\mu\mathrm{m}^{-1}$, $\tilde{\nu}_{\mathrm{eff}} = \mathrm{clip}(\nu_{\mathrm{eff}}, 1.66, 1.90)$, and mandatory per-cell $[p_{01}, p_{99}]$ clipped phase $\tilde{\tau} = \mathrm{clip}(\tau, \tau_{\mathrm{lo}}[j, f], \tau_{\mathrm{hi}}[j, f])$ mapped onto `agis_intervals.csv` and `C_bl_allsky_balanced_tau_bounds.json`.
 - **Sign & Units**: `template_mas` is in `mas`; the corrected AL position is `al_corrected_mas = al_mas - template_mas` (applied only when all applicability and quality gates pass).
 - **Inactive Granules & Inter-Granule Gaps**: `G01` (`j = 0`) is fixed identically to `[0.0, 0.0, 0.0]` (`template_mas = 0.0`). Transits falling in inter-granule gaps or outside `G01..G32` receive `granule = 0`, `in_granule = False`, `tau_raw = NaN`, and `template_mas = 0.0`.

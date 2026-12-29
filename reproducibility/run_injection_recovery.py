@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Deterministic offline 12-parameter ground-truth orbit injection-recovery benchmark.
 
-Reads ONLY archived release_apjs inputs:
+Reads ONLY archived release inputs:
   - reproducibility/red_76_bright_single_epochs.csv (76 sky-disjoint G <= 14.5 M-dwarf singles)
   - reproducibility/blue_76_bright_single_epochs.csv (76 sky-disjoint G <= 14.5, plx > 0.10 mas extreme-blue singles)
-  - code/gaia_chromaticity/src (frozen v1.0.0 templates)
+  - code/gaia_chromaticity/src (frozen v1.0.1 package templates)
 
 Evaluates seeded local 12-parameter Keplerian refits with Gaia-NSS additive quadrature
 jitter propagation (j >= 0 solving Wilson-Hilferty gof = 0) across three channels:
   - raw:      uncorrected DR4 epoch AL positions
-  - template: frozen zero-parameter template subtraction (-t_p)
+  - template: frozen zero-parameter template subtraction (-t_p; manuscript: corrected)
   - flip:     wrong-sign control (+t_p)
 
 Writes figures/data/injection_recovery_g145_summary.json for Figure 8 panels (c) and (d).
