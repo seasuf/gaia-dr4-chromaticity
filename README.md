@@ -33,14 +33,14 @@ This self-contained repository distributes the MIT-licensed Python package `gaia
 │       └── tests/                   # Automated unit & CLI test suite
 ├── tables/
 │   ├── README.md                    # Schema & manuscript mapping for all 8 companion CSV tables
-│   ├── agis_32_granules.csv         # 32 rows (9 cols)   — Section 2.1, Table A1
-│   ├── red_pool_4487_manifest.csv   # 4,487 rows (14 cols) — Table 1, Figure 3(a)
-│   ├── blue_pool_3064_manifest.csv  # 3,064 rows (15 cols) — Table 1, Figure 3(b)
-│   ├── training_source_ids_2805.csv # 2,805 rows (10 cols) — Table 1, Figure 5(a)
-│   ├── red_127_blind_results.csv    # 127 rows (143 cols) — Table 1, Table 2, Section 4.2 (12p+SE & RVS/RV12), Figures 3(a) & 4(a), Table A2
-│   ├── blue_31_holdout_results.csv  # 31 rows (98 cols)  — Table 1, Table 2, Section 4.2 (5p+SE & 5-fold CV), Figures 3(b), 4(b), & 5(a)
-│   ├── blue_105_binaries_posthoc.csv# 105 rows (178 cols) — Table 1, Table 4, Sections 4.4–4.5 (12p+Campbell+SE), Figures 3(b) & 5–8
-│   └── red_104_official_refits.csv  # 104 rows (156 cols) — Table 1, Table 4, Sections 4.4–4.5 (12p+Campbell+SE), Figures 6(a) & 8
+│   ├── agis_32_granules.csv         # 32 rows (9 cols)   — Section 2.1, Table 4, Table A1
+│   ├── red_pool_4487_manifest.csv   # 4,487 rows (14 cols) — Table 1, Table 4, Figure 3(a)
+│   ├── blue_pool_3064_manifest.csv  # 3,064 rows (15 cols) — Table 1, Table 4, Figure 3(b)
+│   ├── training_source_ids_2805.csv # 2,805 rows (10 cols) — Table 1, Table 4, Figure 5(a)
+│   ├── red_127_blind_results.csv    # 127 rows (143 cols) — Table 1, Table 2, Table 4, Section 4.2 (12p+SE & RVS/RV12), Figures 3(a) & 4(a), Table A2
+│   ├── blue_31_holdout_results.csv  # 31 rows (98 cols)  — Table 1, Table 2, Table 4, Section 4.2 (5p+SE & 5-fold CV), Figures 3(b), 4(b), & 5(a)
+│   ├── blue_105_binaries_posthoc.csv# 105 rows (178 cols) — Table 1, Table 4, Sections 4.4–4.5 (12p+Campbell+SE), Figures 3(b), 5, 6(b), 7, 8(a)–(b)
+│   └── red_104_official_refits.csv  # 104 rows (156 cols) — Table 1, Table 4, Sections 4.4–4.5 (12p+Campbell+SE), Figures 6(a) & 8(a)–(b)
 ├── reproducibility/
 │   ├── README.md                    # 5p/12p Thiele–Innes & Campbell equations, covariance conventions & CLI usage
 │   ├── verify_and_refit_all.py      # Unified verifier & refit runner across all 4 cohorts (367 sources, 734 solutions)
@@ -50,9 +50,9 @@ This self-contained repository distributes the MIT-licensed Python package `gaia
 │   ├── red_127_blind_12p_cov.npz    # Exact 12x12 formal covariance matrices for 127 x 2 = 254 orbits
 │   ├── blue_31_holdout_epochs.csv   # 2,316 per-transit G02–G32 astrometry rows (31/31 sources)
 │   ├── blue_31_holdout_5p_cov.npz   # Exact 5x5 formal covariance matrices for 31 x 2 = 62 single-star solutions
-│   ├── red_104_official_epochs.csv  # 8,543 official-mask per-transit astrometry rows (104/104 sources)
+│   ├── red_104_official_epochs.csv  # 8,543 official-mask (t_d >= -945.39 d) per-transit astrometry rows (104/104 sources)
 │   ├── red_104_official_12p_cov.npz # Exact 12x12 formal covariance matrices for 104 x 2 = 208 orbits
-│   ├── blue_105_official_epochs.csv # 8,186 official-mask G02–G32 per-transit astrometry rows (105/105 sources)
+│   ├── blue_105_official_epochs.csv # 8,186 official-mask (t_d >= -945.39 d) per-transit astrometry rows (105/105 sources)
 │   ├── blue_105_official_12p_cov.npz# Exact 12x12 formal covariance matrices for 105 x 2 = 210 orbits
 │   ├── red_76_bright_single_epochs.csv  # 4,944 per-transit astrometry rows (76 bright G <= 14.5 sky-disjoint M-dwarf singles)
 │   ├── blue_76_bright_single_epochs.csv # 5,719 per-transit astrometry rows (76 bright G <= 14.5, plx > 0.10 sky-disjoint blue singles)
@@ -167,7 +167,7 @@ python3 reproducibility/verify_and_refit_all.py --mode verify
 python3 reproducibility/refit_red_127.py --mode verify
 # Optional (requires SciPy): independently re-run refits, 5-fold CV, or G <= 14.5 injection-recovery from scratch
 python3 reproducibility/verify_and_refit_all.py --mode refit --cohort all --limit 2
-python3 reproducibility/run_injection_recovery.py
+python3 reproducibility/run_injection_recovery.py --output /tmp/injection_recovery_check.json
 
 # 3. Run bundled Python examples for both modules
 python3 code/gaia_chromaticity/examples/run_example.py
