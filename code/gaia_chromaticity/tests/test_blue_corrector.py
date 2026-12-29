@@ -350,14 +350,44 @@ class TestCoreTimeAndFov(unittest.TestCase):
         self.assertGreater(rd_pair[1], rd_pair[0])
         self.assertAlmostEqual(float((rd_pair[1] - rd_pair[0]) * NS_PER_DAY), 1.0, places=9)
 
-        # Array-protocol wrapper (pandas.Series / astropy.table.Column fast path)
+        # Array-protocol wrapper (astropy.table.Column / MaskedColumn fast path)
         class _SeriesLike:
             def __init__(self, arr: np.ndarray, mask: np.ndarray | None = None) -> None:
                 self._arr = arr
                 self.mask = mask
 
-            def __array__(self, dtype: Any = None) -> np.ndarray:
-                return self._arr if dtype is None else self._arr.astype(dtype)
+            def __array__(self, dtype: Any = None, copy: bool | None = None) -> np.ndarray:
+                arr = self._arr if dtype is None else self._arr.astype(dtype)
+                return arr.copy() if copy else arr
+
+        # pandas.Series exposes a callable `.mask(cond, ...)` method and `.isna()`
+        class _PandasSeriesLike:
+            def __init__(self, arr: np.ndarray, na: np.ndarray | None = None) -> None:
+                self._arr = arr
+                self._na = np.zeros(len(arr), dtype=bool) if na is None else np.asarray(na, dtype=bool)
+
+            def mask(self, cond: Any, other: Any = None) -> "_PandasSeriesLike":
+                return self
+
+            def isna(self) -> np.ndarray:
+                return self._na.copy()
+
+            def to_numpy(self, dtype: Any = None, na_value: Any = None) -> np.ndarray:
+                out = np.array(self._arr, dtype=dtype, copy=True) if dtype is not None else self._arr.copy()
+                if na_value is not None and np.any(self._na):
+                    out[self._na] = na_value
+                return out
+
+            def __array__(self, dtype: Any = None, copy: bool | None = None) -> np.ndarray:
+                arr = self._arr if dtype is None else self._arr.astype(dtype)
+                return arr.copy() if copy else arr
+
+        # ndarray subclass with non-callable `.mask` (like astropy.utils.masked.Masked)
+        class _MaskedNdarraySubclass(np.ndarray):
+            def __new__(cls, arr: np.ndarray, mask: np.ndarray) -> "_MaskedNdarraySubclass":
+                obj = np.asarray(arr).view(cls)
+                obj.mask = np.asarray(mask, dtype=bool)
+                return obj
 
         np.testing.assert_array_equal(
             obs_time_tcb_to_recv_day_j2015(_SeriesLike(t0)),
@@ -367,6 +397,28 @@ class TestCoreTimeAndFov(unittest.TestCase):
             validate_obs_time_tcb_int64(_SeriesLike(np.array([1.7e17, 1.8e17], dtype=np.float64)))
         with self.assertRaises(ValueError):
             validate_obs_time_tcb_int64(_SeriesLike(t0, mask=np.array([False, True])))
+
+        with self.subTest("pandas_callable_mask_method_accepted"):
+            np.testing.assert_array_equal(
+                obs_time_tcb_to_recv_day_j2015(_PandasSeriesLike(t0)),
+                rd,
+            )
+            tids_pd = _PandasSeriesLike(
+                np.array([_make_transit_id(1, 0), _make_transit_id(2, 1)], dtype=np.int64)
+            )
+            np.testing.assert_array_equal(decode_fov_from_transit_id(tids_pd), np.array([0, 1], dtype=np.int8))
+
+        with self.subTest("pandas_isna_rejected_for_int64"):
+            with self.assertRaises(ValueError):
+                validate_obs_time_tcb_int64(_PandasSeriesLike(t0, na=np.array([False, True])))
+
+        with self.subTest("astropy_masked_ndarray_subclass"):
+            np.testing.assert_array_equal(
+                obs_time_tcb_to_recv_day_j2015(_MaskedNdarraySubclass(t0, np.array([False, False]))),
+                rd,
+            )
+            with self.assertRaises(ValueError):
+                validate_obs_time_tcb_int64(_MaskedNdarraySubclass(t0, np.array([False, True])))
 
     def test_obs_time_tcb_rejects_floats_and_bools(self) -> None:
         with self.assertRaises(TypeError):
@@ -388,6 +440,184 @@ class TestCoreTimeAndFov(unittest.TestCase):
         np.testing.assert_allclose(bary_d, np.array([0.005, 0.995]), atol=1e-15)
         t_yr = bary_day_j2015_to_t_yr_j2017p5(np.array([913.125, 913.125 + 365.25]))
         np.testing.assert_allclose(t_yr, np.array([0.0, 1.0]), atol=1e-15)
+
+        # Masked obs_time_bary_corr MUST propagate as NaN rather than leaking dirty fill values
+        dirty_ns = 245.12e9  # 245.12 s dirty unmasked payload
+        with self.subTest("masked_array_bary_corr_preserves_mask_as_nan"):
+            ma_corr = np.ma.masked_array([432_000_000_000.0, dirty_ns], mask=[False, True], dtype=np.float64)
+            bd_ma = compute_bary_day_j2015(tcb, ma_corr)
+            self.assertAlmostEqual(float(bd_ma[0]), 0.005, places=15)
+            self.assertTrue(np.isnan(bd_ma[1]))
+
+            bd_scalar_masked = compute_bary_day_j2015(tcb, np.ma.masked)
+            self.assertTrue(np.all(np.isnan(bd_scalar_masked)))
+
+            ty_ma = bary_day_j2015_to_t_yr_j2017p5(
+                np.ma.masked_array([913.125, 99999.0], mask=[False, True], dtype=np.float64)
+            )
+            self.assertAlmostEqual(float(ty_ma[0]), 0.0, places=15)
+            self.assertTrue(np.isnan(ty_ma[1]))
+
+        with self.subTest("astropy_and_pandas_bary_corr_masks_preserve_nan"):
+            class _MaskedColLike:
+                def __init__(self, arr: np.ndarray, mask: np.ndarray) -> None:
+                    self._arr = arr
+                    self.mask = mask
+
+                def __array__(self, dtype: Any = None, copy: bool | None = None) -> np.ndarray:
+                    arr = self._arr if dtype is None else self._arr.astype(dtype)
+                    return arr.copy() if copy else arr
+
+            class _PandasFloatLike:
+                def __init__(self, arr: np.ndarray, na: np.ndarray) -> None:
+                    self._arr = arr
+                    self._na = np.asarray(na, dtype=bool)
+
+                def mask(self, cond: Any, other: Any = None) -> "_PandasFloatLike":
+                    return self
+
+                def isna(self) -> np.ndarray:
+                    return self._na.copy()
+
+                def to_numpy(self, dtype: Any = None, na_value: Any = None) -> np.ndarray:
+                    out = np.array(self._arr, dtype=dtype, copy=True) if dtype is not None else self._arr.copy()
+                    if na_value is not None and np.any(self._na):
+                        out[self._na] = na_value
+                    return out
+
+                def __array__(self, dtype: Any = None, copy: bool | None = None) -> np.ndarray:
+                    arr = self._arr if dtype is None else self._arr.astype(dtype)
+                    return arr.copy() if copy else arr
+
+            bd_col = compute_bary_day_j2015(
+                tcb,
+                _MaskedColLike(np.array([432_000_000_000.0, dirty_ns]), np.array([False, True])),
+            )
+            self.assertAlmostEqual(float(bd_col[0]), 0.005, places=15)
+            self.assertTrue(np.isnan(bd_col[1]))
+
+            bd_pd = compute_bary_day_j2015(
+                tcb,
+                _PandasFloatLike(np.array([432_000_000_000.0, dirty_ns]), np.array([False, True])),
+            )
+            self.assertAlmostEqual(float(bd_pd[0]), 0.005, places=15)
+            self.assertTrue(np.isnan(bd_pd[1]))
+
+        with self.subTest("end_to_end_pandas_series_and_masked_bary_in_correctors"):
+            class _PandasSeriesSim:
+                def __init__(self, arr: np.ndarray, na: np.ndarray | None = None) -> None:
+                    self._arr = np.asarray(arr)
+                    self._na = np.zeros(len(self._arr), dtype=bool) if na is None else np.asarray(na, dtype=bool)
+
+                def mask(self, cond: Any, other: Any = None) -> "_PandasSeriesSim":
+                    return self
+
+                def isna(self) -> np.ndarray:
+                    return self._na.copy()
+
+                def to_numpy(self, dtype: Any = None, na_value: Any = None) -> np.ndarray:
+                    out = np.array(self._arr, dtype=dtype, copy=True) if dtype is not None else self._arr.copy()
+                    if na_value is not None and np.any(self._na):
+                        out[self._na] = na_value
+                    return out
+
+                def __array__(self, dtype: Any = None, copy: bool | None = None) -> np.ndarray:
+                    arr = self._arr if dtype is None else self._arr.astype(dtype)
+                    return arr.copy() if copy else arr
+
+            obmts = np.linspace(2200.0, 2310.0, 8)
+            tcb8 = np.array([_obmt_to_tcb_ns(ob) for ob in obmts], dtype=np.int64)
+            tid8 = np.array([_make_transit_id(i + 1, i % 2) for i in range(8)], dtype=np.int64)
+            al8 = np.linspace(-1.0, 1.0, 8, dtype=np.float64)
+            bc8 = np.ma.masked_array([1e11] * 7 + [dirty_ns], mask=[False] * 7 + [True], dtype=np.float64)
+
+            md = MDwarfChromaticityCorrector()
+            res_md = md.correct(
+                al_mas=_PandasSeriesSim(al8),
+                transit_id=_PandasSeriesSim(tid8),
+                obs_time_tcb=_PandasSeriesSim(tcb8),
+                obs_time_bary_corr=bc8,
+                nu_eff_used_in_astrometry=_PandasSeriesSim(np.full(8, 1.30)),
+                g_mag=14.0,
+                m_g=10.0,
+                parallax_mas=2.0,
+                ipd_frac_multi_peak=0,
+            )
+            self.assertEqual(res_md.mode, "apply")
+            self.assertIsNotNone(res_md.bary_day_j2015)
+            assert res_md.bary_day_j2015 is not None
+            self.assertTrue(np.all(np.isfinite(res_md.bary_day_j2015[:7])))
+            self.assertTrue(np.isnan(res_md.bary_day_j2015[7]))
+
+            bl = BlueChromaticityCorrector()
+            res_bl = bl.correct(
+                al_mas=_PandasSeriesSim(al8),
+                transit_id=_PandasSeriesSim(tid8),
+                obs_time_tcb=_PandasSeriesSim(tcb8),
+                obs_time_bary_corr=bc8,
+                nu_eff_used_in_astrometry=_PandasSeriesSim(np.full(8, 1.83)),
+                g_mag=14.5,
+                bp_rp=-0.25,
+                ipd_frac_multi_peak=0,
+                g_class=_PandasSeriesSim(np.full(8, 2, dtype=np.int32)),
+                quality_mask=_PandasSeriesSim(np.ones(8, dtype=bool)),
+            )
+            self.assertEqual(res_bl.mode, "apply")
+            self.assertIsNotNone(res_bl.bary_day_j2015)
+            assert res_bl.bary_day_j2015 is not None
+            self.assertTrue(np.all(np.isfinite(res_bl.bary_day_j2015[:7])))
+            self.assertTrue(np.isnan(res_bl.bary_day_j2015[7]))
+
+        with self.subTest("pandas_nullable_int64_quality_mask_and_evaluate_raw_masks"):
+            class _PandasNullableInt64Sim:
+                """Mimics pandas 2.x nullable Int64 Series with pd.NA (float64 on __array__)."""
+
+                def __init__(self, vals: list[int | None]) -> None:
+                    self._vals = list(vals)
+                    self._na = np.array([v is None for v in vals], dtype=bool)
+                    self._f64 = np.array([np.nan if v is None else float(v) for v in vals], dtype=np.float64)
+
+                def mask(self, cond: Any, other: Any = None) -> "_PandasNullableInt64Sim":
+                    return self
+
+                def isna(self) -> np.ndarray:
+                    return self._na.copy()
+
+                def to_numpy(self, dtype: Any = None, na_value: Any = None) -> np.ndarray:
+                    if dtype is object:
+                        out = np.empty(len(self._vals), dtype=object)
+                        for idx, v in enumerate(self._vals):
+                            out[idx] = na_value if v is None else v
+                        return out
+                    return self._f64.astype(dtype) if dtype is not None else self._f64.copy()
+
+                def __array__(self, dtype: Any = None, copy: bool | None = None) -> np.ndarray:
+                    arr = self._f64 if dtype is None else self._f64.astype(dtype)
+                    return arr.copy() if copy else arr
+
+            from gaia_chromaticity.blue import _parse_quality_mask
+
+            qm = _parse_quality_mask(_PandasNullableInt64Sim([1, 0, None, 1]), 4)
+            np.testing.assert_array_equal(qm, np.array([True, False, False, True]))
+            with self.assertRaises(ValueError):
+                _parse_quality_mask(_PandasNullableInt64Sim([1, 2, None]), 3)
+
+            # Direct evaluate_raw preserves masks across both Blue and M-dwarf modules
+            gr_m = np.ma.masked_array([5, 5, 5, 5], mask=[False, True, False, False])
+            fv_m = np.ma.masked_array([0, 0, 1, 0], mask=[False, False, True, False])
+            tr_m = np.ma.masked_array([0.1, 0.2, 0.3, 99.0], mask=[False, False, False, True])
+            nu_b = np.ma.masked_array([1.83, 1.83, 1.83, 1.83], mask=[False, False, False, False])
+            tp_b, tc_b, tw_b = BlueChromaticityCorrector().evaluate_raw(gr_m, fv_m, tr_m, nu_b)
+            self.assertNotEqual(float(tp_b[0]), 0.0)
+            np.testing.assert_array_equal(tp_b[1:], np.zeros(3))
+            self.assertTrue(np.isnan(tc_b[3]))
+            self.assertFalse(bool(tw_b[3]))
+
+            nu_m = np.ma.masked_array([1.30, 1.30, 1.30, 1.30], mask=[False, False, False, False])
+            tp_m, tc_m, _ = MDwarfChromaticityCorrector().evaluate_raw(gr_m, fv_m, tr_m, nu_m)
+            self.assertNotEqual(float(tp_m[0]), 0.0)
+            np.testing.assert_array_equal(tp_m[1:], np.zeros(3))
+            self.assertTrue(np.isnan(tc_m[3]))
 
     def test_transit_id_fov_and_row_decoding_above_float64_precision(self) -> None:
         # Realistic > 2^53 transit_ids where float64 destroys bit 15 / bits 12..14
@@ -1023,6 +1253,73 @@ class TestLiveFrozenArtifactsParity(unittest.TestCase):
             self.assertEqual(s["n_g02_g32"], 10)
             self.assertEqual(s["n_g05"], 3)
             self.assertAlmostEqual(s["tau_clip_frac"], 0.1, places=12)
+
+            # CLI missing-value parity with Python API for quality_mask and g_class
+            with ex_csv.open("r", encoding="utf-8", newline="") as f:
+                rdr = csv.DictReader(f)
+                fields = list(rdr.fieldnames or [])
+                base_rows = list(rdr)
+
+            with self.subTest("cli_all_missing_quality_mask_matches_python_api"):
+                qm_empty_csv = Path(td) / "qm_empty.csv"
+                with qm_empty_csv.open("w", encoding="utf-8", newline="") as f:
+                    w = csv.DictWriter(f, fieldnames=fields)
+                    w.writeheader()
+                    for r in base_rows:
+                        nr = dict(r)
+                        nr["quality_mask"] = ""
+                        w.writerow(nr)
+                sj = Path(td) / "qm_empty.json"
+                oc = Path(td) / "qm_empty_out.csv"
+                with redirect_stdout(io.StringIO()):
+                    rc_e = cli_main(["blue", "-i", str(qm_empty_csv), "-o", str(oc), "--summary-json", str(sj)])
+                self.assertEqual(rc_e, 0)
+                se = json.loads(sj.read_text(encoding="utf-8"))["sources"][0]
+                self.assertEqual(se["mode"], "diagnostic_only")
+                self.assertTrue(se["recommend_keep_raw"])
+                self.assertEqual(se["n_g02_g32"], 0)
+
+            with self.subTest("cli_single_missing_quality_mask_excludes_only_that_row"):
+                qm_one_csv = Path(td) / "qm_one.csv"
+                with qm_one_csv.open("w", encoding="utf-8", newline="") as f:
+                    w = csv.DictWriter(f, fieldnames=fields)
+                    w.writeheader()
+                    for idx_r, r in enumerate(base_rows):
+                        nr = dict(r)
+                        if idx_r == 0:
+                            nr["quality_mask"] = ""
+                        w.writerow(nr)
+                sj = Path(td) / "qm_one.json"
+                oc = Path(td) / "qm_one_out.csv"
+                with redirect_stdout(io.StringIO()):
+                    rc_o = cli_main(["blue", "-i", str(qm_one_csv), "-o", str(oc), "--summary-json", str(sj)])
+                self.assertEqual(rc_o, 0)
+                so = json.loads(sj.read_text(encoding="utf-8"))["sources"][0]
+                self.assertEqual(so["mode"], "apply")
+                self.assertEqual(so["n_g02_g32"], 9)
+                with oc.open("r", encoding="utf-8", newline="") as f:
+                    out_rows = list(csv.DictReader(f))
+                self.assertEqual(float(out_rows[0]["template_mas"]), 0.0)
+                self.assertEqual(float(out_rows[0]["al_corrected_mas"]), float(out_rows[0]["al_uncorrected_mas"]))
+
+            with self.subTest("cli_all_missing_g_class_matches_python_api"):
+                gc_empty_csv = Path(td) / "gc_empty.csv"
+                with gc_empty_csv.open("w", encoding="utf-8", newline="") as f:
+                    w = csv.DictWriter(f, fieldnames=fields)
+                    w.writeheader()
+                    for r in base_rows:
+                        nr = dict(r)
+                        nr["g_class"] = ""
+                        w.writerow(nr)
+                sj = Path(td) / "gc_empty.json"
+                oc = Path(td) / "gc_empty_out.csv"
+                with redirect_stdout(io.StringIO()):
+                    rc_g = cli_main(["blue", "-i", str(gc_empty_csv), "-o", str(oc), "--summary-json", str(sj)])
+                self.assertEqual(rc_g, 0)
+                sg = json.loads(sj.read_text(encoding="utf-8"))["sources"][0]
+                self.assertEqual(sg["mode"], "diagnostic_only")
+                self.assertTrue(sg["recommend_keep_raw"])
+                self.assertIn(FAILURE_LOW_WC1_FRAC, sg["failure_codes"])
 
 
 if __name__ == "__main__":

@@ -240,25 +240,28 @@ def _parse_common_group_inputs(
     gclass_arr: np.ndarray | None = None
     if col_gclass is not None:
         raw_gc = [r[col_gclass].strip() for _, r in g_rows]
-        if any(v.lower() not in _NULL_TOKENS for v in raw_gc):
-            gclass_arr = np.array(
-                [
-                    -1
-                    if v.lower() in _NULL_TOKENS
-                    else _parse_strict_int_token(v, col_gclass, ridx)
-                    for (ridx, _), v in zip(g_rows, raw_gc)
-                ],
-                dtype=np.int32,
-            )
+        gclass_arr = np.array(
+            [
+                -1
+                if v.lower() in _NULL_TOKENS
+                else _parse_strict_int_token(v, col_gclass, ridx)
+                for (ridx, _), v in zip(g_rows, raw_gc)
+            ],
+            dtype=np.int32,
+        )
 
     qmask_arr: np.ndarray | None = None
     if col_qmask is not None:
         raw_qm = [r[col_qmask].strip() for _, r in g_rows]
-        if any(v.lower() not in _NULL_TOKENS for v in raw_qm):
-            qmask_arr = np.array(
-                [_parse_bool_token(v, col_qmask, ridx) for (ridx, _), v in zip(g_rows, raw_qm)],
-                dtype=bool,
-            )
+        qmask_arr = np.array(
+            [
+                False
+                if v.lower() in _NULL_TOKENS
+                else _parse_bool_token(v, col_qmask, ridx)
+                for (ridx, _), v in zip(g_rows, raw_qm)
+            ],
+            dtype=bool,
+        )
 
     is_binary = bool(is_binary_override)
     if not is_binary and col_bin is not None:

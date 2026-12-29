@@ -20,6 +20,7 @@ from .blue import (
     _parse_optional_scalar_float,
     _parse_quality_mask,
     _to_float64_1d,
+    _to_int64_1d_with_mask,
 )
 from .core import (
     ArtifactIntegrityError,
@@ -238,16 +239,17 @@ class MDwarfChromaticityCorrector:
         }
 
     def evaluate_raw(self, granule: Any, fov: Any, tau_raw: Any, nu_eff: Any) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        gr = np.asarray(granule, dtype=np.int64)
-        fv = np.asarray(fov, dtype=np.int64)
-        tau = np.asarray(tau_raw, dtype=np.float64)
-        nu = np.asarray(nu_eff, dtype=np.float64)
-        if not (gr.ndim == fv.ndim == tau.ndim == nu.ndim == 1 and len(gr) == len(fv) == len(tau) == len(nu)):
+        gr, gr_masked = _to_int64_1d_with_mask(granule, "granule", fill_value=0)
+        fv, fv_masked = _to_int64_1d_with_mask(fov, "fov", fill_value=0)
+        tau = _to_float64_1d(tau_raw, "tau_raw")
+        nu = _to_float64_1d(nu_eff, "nu_eff")
+        if not (len(gr) == len(fv) == len(tau) == len(nu)):
             raise ValueError("evaluate_raw arrays must be 1-D and have equal lengths")
-        if not np.all((fv == 0) | (fv == 1)):
+        fv_unmasked = fv[~fv_masked]
+        if fv_unmasked.size > 0 and not np.all((fv_unmasked == 0) | (fv_unmasked == 1)):
             raise ValueError("fov values must be 0 or 1")
         out = np.zeros(len(gr), dtype=np.float64)
-        active = (gr >= 2) & (gr <= 32) & np.isfinite(tau) & np.isfinite(nu)
+        active = (~gr_masked) & (~fv_masked) & (gr >= 2) & (gr <= 32) & np.isfinite(tau) & np.isfinite(nu)
         if np.any(active):
             j = gr[active] - 1
             f = fv[active]

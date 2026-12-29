@@ -74,9 +74,10 @@ python3 reproducibility/refit_red_127.py --mode verify
 python3 reproducibility/refit_red_127.py --mode refit --source-id 45679386670867584
 python3 reproducibility/refit_red_127.py --mode cv --source-id 45679386670867584
 
-# 4. Deterministic G <= 14.5 single-star 12p injection-recovery benchmark (~40 s; requires SciPy)
-#    Regenerates figures/data/injection_recovery_g145_summary.json for Figure 8(c)-(d)
-python3 reproducibility/run_injection_recovery.py
+# 4. Deterministic G <= 14.5 single-star 12p injection-recovery benchmark (~55 s; requires SciPy)
+#    Pass --output to avoid overwriting the locked figures/data/injection_recovery_g145_summary.json
+#    Reference environment for byte-exact JSON reproduction: Python 3.12, NumPy 2.5.5, SciPy 1.18.1
+python3 reproducibility/run_injection_recovery.py --output /tmp/injection_recovery_check.json
 ```
 
-`--mode verify` evaluates all 734 archived solutions analytically (correlation-scaled covariance relative differences $< 10^{-10}$ across x86_64/arm64 BLAS/LAPACK implementations). In `--mode refit` and `--mode cv`, independent nonlinear optimization terminates at finite solver tolerances (`1e-11` on astrometric parameters, yielding $|\Delta\chi^2_{\mathrm{ast}}| \lesssim 10^{-8}$ and $\lesssim 10^{-3}$ finite-tolerance variation when evaluated on external RVS epochs in `rv12_delta_chi2`), and known baseline fold non-convergences recorded in `failures` (such as `static` fold 2 on `5139404526921251840`) are reported as `NA (non-converged)` without aborting batch runs.
+`--mode verify` evaluates all 734 archived solutions analytically (correlation-scaled covariance relative differences $< 10^{-10}$ across x86_64/arm64 BLAS/LAPACK implementations). In `--mode refit` and `--mode cv`, independent nonlinear optimization terminates at finite solver tolerances (`1e-11` on astrometric parameters, yielding $|\Delta\chi^2_{\mathrm{ast}}| \lesssim 10^{-8}$ on red cohorts and $\lesssim 10^{-4}$ on iterative-jitter `blue_105`, with $\lesssim 2 \times 10^{-3}$ finite-tolerance variation when evaluated on external RVS epochs in `rv12_delta_chi2`), and known baseline fold non-convergences recorded in `failures` (such as `static` fold 2 on `5139404526921251840`) are reported as `NA (non-converged)` without aborting batch runs. Across different NumPy/SciPy versions (e.g., NumPy 1.26 / SciPy 1.13 vs. NumPy 2.5 / SciPy 1.18), `run_injection_recovery.py` preserves all paper medians, uncertainties, and coverages while individual low-SNR paired win counts may differ by $\pm 1/152$ trial.

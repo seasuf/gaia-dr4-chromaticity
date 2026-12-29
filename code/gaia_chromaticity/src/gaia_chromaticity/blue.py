@@ -40,6 +40,7 @@ from .core import (
     DATA_DIR,
     EXPECTED_BLUE_SHA256,
     WC1_G_CLASS,
+    _to_float64_masked_as_nan,
     assign_granule_and_tau,
     compute_bary_day_j2015,
     decode_fov_from_transit_id,
@@ -92,11 +93,8 @@ _NULL_STRINGS: frozenset[str] = frozenset({"", "null", "none", "nan", "na", "n/a
 
 
 def _to_float64_1d(values: Any, name: str) -> np.ndarray:
-    """Convert a 1-D array-like (including numpy MaskedArray) to float64 with masked -> NaN."""
-    if isinstance(values, np.ma.MaskedArray):
-        arr = np.ma.asarray(values, dtype=np.float64).filled(np.nan)
-    else:
-        arr = np.asarray(values, dtype=np.float64)
+    """Convert a 1-D array-like (including MaskedArray / Astropy / pandas) to float64 with masked -> NaN."""
+    arr = _to_float64_masked_as_nan(values)
     if arr.ndim != 1:
         raise ValueError(f"{name} must be a 1-D array, got ndim={arr.ndim}")
     return np.array(arr, dtype=np.float64, copy=True)
@@ -106,6 +104,7 @@ def _parse_quality_mask(quality_mask: Any, n: int) -> np.ndarray:
     """Validate optional 1-D boolean quality_mask."""
     if quality_mask is None:
         return np.ones(n, dtype=bool)
+    extra_mask: np.ndarray | None = None
     if isinstance(quality_mask, np.ma.MaskedArray):
         raw = np.ma.asarray(quality_mask)
         if raw.ndim != 1 or len(raw) != n:
@@ -113,32 +112,95 @@ def _parse_quality_mask(quality_mask: Any, n: int) -> np.ndarray:
         if raw.dtype == np.bool_:
             return np.ma.filled(raw, False).astype(bool)
         raw = np.ma.filled(raw, False)
+    elif type(quality_mask) is not np.ndarray and not isinstance(quality_mask, (str, bytes)) and hasattr(quality_mask, "__array__"):
+        isna_fn = getattr(quality_mask, "isna", None)
+        has_na = False
+        if callable(isna_fn):
+            na = np.asarray(isna_fn(), dtype=bool)
+            has_na = bool(np.any(na))
+            extra_mask = na if extra_mask is None else (extra_mask | na)
+        mask_attr = getattr(quality_mask, "mask", None)
+        if mask_attr is not None and not callable(mask_attr):
+            em = np.asarray(mask_attr, dtype=bool)
+            extra_mask = em if extra_mask is None else (extra_mask | em)
+        to_numpy_fn = getattr(quality_mask, "to_numpy", None)
+        if has_na and callable(to_numpy_fn):
+            try:
+                raw = np.asarray(to_numpy_fn(dtype=object, na_value=None), dtype=object)
+            except TypeError:
+                raw = np.asarray(quality_mask)
+        else:
+            raw = np.asarray(quality_mask)
     else:
         raw = np.asarray(quality_mask)
     if raw.ndim != 1 or len(raw) != n:
         raise ValueError(f"quality_mask must be 1-D of length {n}, got shape {raw.shape}")
+    if raw.dtype == object and extra_mask is not None and extra_mask.shape == raw.shape:
+        out = np.zeros(n, dtype=bool)
+        for i, (val, is_m) in enumerate(zip(raw.tolist(), extra_mask.tolist())):
+            if is_m:
+                out[i] = False
+            elif isinstance(val, (bool, np.bool_)):
+                out[i] = bool(val)
+            elif isinstance(val, (int, np.integer)):
+                ival = int(val)
+                if ival not in (0, 1):
+                    raise ValueError("Integer quality_mask values must be strictly 0 or 1")
+                out[i] = bool(ival)
+            else:
+                raise TypeError(
+                    f"quality_mask must be a 1-D boolean (or 0/1 integer) array, got element {val!r}"
+                )
+        return out
     if raw.dtype == np.bool_:
-        return raw.astype(bool, copy=True)
-    if np.issubdtype(raw.dtype, np.integer):
-        if not np.all((raw == 0) | (raw == 1)):
+        out = raw.astype(bool, copy=True)
+    elif np.issubdtype(raw.dtype, np.integer):
+        valid = raw[~extra_mask] if (extra_mask is not None and extra_mask.shape == raw.shape) else raw
+        if not np.all((valid == 0) | (valid == 1)):
             raise ValueError("Integer quality_mask values must be strictly 0 or 1")
-        return raw.astype(bool)
-    raise TypeError(
-        f"quality_mask must be a 1-D boolean (or 0/1 integer) array, got dtype={raw.dtype}"
-    )
+        out = raw.astype(bool)
+    else:
+        raise TypeError(
+            f"quality_mask must be a 1-D boolean (or 0/1 integer) array, got dtype={raw.dtype}"
+        )
+    if extra_mask is not None:
+        if extra_mask.ndim == 0:
+            if bool(extra_mask):
+                out[...] = False
+        else:
+            out[extra_mask] = False
+    return out
+
+
+def _to_int64_1d_with_mask(values: Any, name: str, fill_value: int = 0) -> tuple[np.ndarray, np.ndarray]:
+    """Convert 1-D integer-like array (including MaskedArray / Astropy / pandas) to (int64, is_masked)."""
+    arr_f = _to_float64_1d(values, name)
+    is_masked = ~np.isfinite(arr_f)
+    out = np.full(arr_f.shape, fill_value, dtype=np.int64)
+    valid = ~is_masked
+    if np.any(valid):
+        vals = arr_f[valid]
+        if not np.all(vals == np.floor(vals)):
+            raise ValueError(f"{name} must contain integer values")
+        out[valid] = vals.astype(np.int64)
+    return out, is_masked
 
 
 def _parse_g_class(g_class: Any, n: int) -> np.ndarray | None:
     """Validate optional 1-D window-class array (`2 = WC1`; masked/NaN -> -1)."""
     if g_class is None:
         return None
+    if getattr(getattr(g_class, "dtype", None), "name", None) == "boolean":
+        raise TypeError("g_class must be integer window class codes (e.g. 2=WC1), not bool")
     if isinstance(g_class, np.ma.MaskedArray):
+        if g_class.dtype == np.bool_:
+            raise TypeError("g_class must be integer window class codes (e.g. 2=WC1), not bool")
         arr_f = np.ma.asarray(g_class, dtype=np.float64).filled(np.nan)
     else:
         arr_raw = np.asarray(g_class)
         if arr_raw.dtype == np.bool_:
             raise TypeError("g_class must be integer window class codes (e.g. 2=WC1), not bool")
-        arr_f = arr_raw.astype(np.float64)
+        arr_f = _to_float64_masked_as_nan(g_class)
     if arr_f.ndim != 1 or len(arr_f) != n:
         raise ValueError(f"g_class must be 1-D of length {n}, got shape {arr_f.shape}")
     out = np.full(n, -1, dtype=np.int32)
@@ -689,21 +751,22 @@ class BlueChromaticityCorrector:
         `(template_mas, tau_clipped, tau_was_clipped)` where G01 (`granule == 1`) and
         gap/OOB (`granule == 0`) always evaluate to `0.0` with `tau_was_clipped = False`.
         """
-        gr = np.asarray(granule, dtype=np.int64)
-        fv = np.asarray(fov, dtype=np.int64)
-        tr = np.asarray(tau_raw, dtype=np.float64)
-        nu = np.asarray(nu_eff, dtype=np.float64)
+        gr, gr_masked = _to_int64_1d_with_mask(granule, "granule", fill_value=0)
+        fv, fv_masked = _to_int64_1d_with_mask(fov, "fov", fill_value=0)
+        tr = _to_float64_1d(tau_raw, "tau_raw")
+        nu = _to_float64_1d(nu_eff, "nu_eff")
         n = len(gr)
         if not (len(fv) == n and len(tr) == n and len(nu) == n):
             raise ValueError("Mismatched array lengths in evaluate_raw")
-        if not np.all((fv == 0) | (fv == 1)):
+        fv_unmasked = fv[~fv_masked]
+        if fv_unmasked.size > 0 and not np.all((fv_unmasked == 0) | (fv_unmasked == 1)):
             raise ValueError("fov values must be strictly 0 or 1")
 
         template_mas = np.zeros(n, dtype=np.float64)
         tau_clipped = tr.copy()
         tau_was_clipped = np.zeros(n, dtype=bool)
 
-        active = (gr >= 2) & (gr <= 32) & np.isfinite(tr) & np.isfinite(nu)
+        active = (~gr_masked) & (~fv_masked) & (gr >= 2) & (gr <= 32) & np.isfinite(tr) & np.isfinite(nu)
         if np.any(active):
             j = gr[active] - 1
             f = fv[active]
@@ -786,7 +849,7 @@ class BlueChromaticityCorrector:
                 )
             time_input = "obmt_recv_override"
             if obs_time_bary_corr is not None:
-                bc = np.asarray(obs_time_bary_corr, dtype=np.float64)
+                bc = _to_float64_masked_as_nan(obs_time_bary_corr)
                 if bc.ndim == 1 and bc.shape[0] != n:
                     raise ValueError(
                         f"obs_time_bary_corr length ({bc.shape[0]}) does not match al_mas length ({n})"

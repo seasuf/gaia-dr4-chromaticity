@@ -24,8 +24,8 @@ Modes:
   --mode refit   (requires SciPy for binary cohorts; supports --cohort / --source-id / --limit)
       Independently re-runs full-series fits from scratch directly from the
       archived per-transit epoch tables (`red127` unseeded 12p + RV-only + RV12;
-      `blue31` 5p/6p + 5-fold temporal-group CV; `red104` unseeded 12p `raw`,
-      `new`, and sign-reversed `flip`; `blue105` iterative-jitter 12p `raw` & `new`).
+      `blue31` 5p/6p + 5-fold temporal-group CV; `red104` unseeded 12p `raw` &
+      `new`; `blue105` iterative-jitter 12p `raw` & `new`).
 """
 
 from __future__ import annotations
@@ -59,6 +59,69 @@ OBMT_REF_REV = 1717.6256
 
 PARAM_NAMES_12 = rf127.PARAM_NAMES
 PARAM_NAMES_5 = ("da_star_mas", "ddec_mas", "plx_mas", "pmra_mas_yr", "pmdec_mas_yr")
+EXPECTED_COUNTS = {"red127": 127, "blue31": 31, "red104": 104, "blue105": 105}
+
+
+def _check(cond: bool, msg: str) -> None:
+    """Runtime verification guard that cannot be stripped by `python -O`."""
+    if not cond:
+        raise RuntimeError(msg)
+
+
+def _finite_float(val: str | float, label: str) -> float:
+    x = float(val)
+    _check(math.isfinite(x), f"Non-finite value for {label}: {val!r}")
+    return x
+
+
+def _safe_max_diff(cur: float, diff: float, label: str) -> float:
+    _check(math.isfinite(diff), f"Non-finite comparison delta in {label}: {diff}")
+    return diff if diff > cur else cur
+
+
+def _validate_cohort_integrity(
+    cohort: str,
+    expected_n: int,
+    rows: list[dict[str, str]],
+    ep_by_sid: dict[str, list[dict[str, str]]],
+    covz: object,
+    dim: int,
+) -> None:
+    _check(len(rows) == expected_n, f"{cohort} expected {expected_n} rows, got {len(rows)}")
+    row_sids = [r["source_id"] for r in rows]
+    _check(len(set(row_sids)) == expected_n, f"{cohort} contains duplicate source_ids")
+    cov_sids = [str(s) for s in covz["source_id"]]
+    _check(
+        len(cov_sids) == expected_n and cov_sids == row_sids,
+        f"{cohort} NPZ source_id list ({len(cov_sids)}) does not match results table ({len(row_sids)})",
+    )
+    _check(
+        set(ep_by_sid.keys()) == set(row_sids),
+        f"{cohort} epochs source_id set ({len(ep_by_sid)}) does not match results table",
+    )
+    expected_params = list(PARAM_NAMES_5 if dim == 5 else PARAM_NAMES_12)
+    _check(
+        "param_names" in covz and [str(x) for x in covz["param_names"]] == expected_params,
+        f"{cohort} NPZ param_names mismatch: {covz['param_names'].tolist() if 'param_names' in covz else 'missing'}",
+    )
+    _check(covz["dof"].shape == (expected_n,), f"{cohort} dof shape {covz['dof'].shape} != ({expected_n},)")
+    _check(bool(np.all(np.asarray(covz["dof"]) > 0)), f"{cohort} NPZ dof contains non-positive values")
+    for mode in ("raw", "new"):
+        th_key = f"{mode}_theta{dim}"
+        cov_key = f"{mode}_cov_formal"
+        _check(covz[th_key].shape == (expected_n, dim), f"{cohort} {th_key} shape mismatch: {covz[th_key].shape}")
+        _check(
+            covz[cov_key].shape == (expected_n, dim, dim),
+            f"{cohort} {cov_key} shape mismatch: {covz[cov_key].shape}",
+        )
+        aux_keys = [f"{mode}_chi2"]
+        if dim == 12:
+            aux_keys.extend([f"{mode}_jit_mas", f"{mode}_rescaled_scale", f"{mode}_fisher_cond"])
+        for aux_k in aux_keys:
+            _check(aux_k in covz, f"{cohort} NPZ missing {aux_k}")
+            arr_a = np.asarray(covz[aux_k], dtype=float)
+            _check(arr_a.shape == (expected_n,), f"{cohort} NPZ {aux_k} shape {arr_a.shape} != ({expected_n},)")
+            _check(bool(np.all(np.isfinite(arr_a))), f"{cohort} NPZ {aux_k} contains non-finite values")
 
 
 # ---------------------------------------------------------------------------
@@ -148,13 +211,13 @@ def _read_grouped_epochs(path: Path) -> dict[str, list[dict[str, str]]]:
 # Cohort 1: red_127 (delegates to refit_red_127.py)
 # ---------------------------------------------------------------------------
 
-def verify_red_127() -> None:
+def verify_red_127() -> int:
     with (TABLES_DIR / "red_127_blind_results.csv").open("r", encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f))
     ep = _read_grouped_epochs(REPRO_DIR / "red_127_blind_epochs.csv")
     rv = _read_grouped_epochs(REPRO_DIR / "red_127_blind_rvs_epochs.csv")
     covz = np.load(REPRO_DIR / "red_127_blind_12p_cov.npz")
-    rf127.run_verify(rows, ep, rv, covz, MDwarfChromaticityCorrector())
+    return rf127.run_verify(rows, ep, rv, covz, MDwarfChromaticityCorrector())
 
 
 # ---------------------------------------------------------------------------
@@ -184,7 +247,10 @@ def _score_blue_31_star(
         ipd_frac_multi_peak=int(round(float(prow["ipd_frac_multi_peak"]))),
         is_binary=False,
     )
-    assert cres.mode == "apply" and not cres.recommend_keep_raw
+    _check(
+        cres.mode == "apply" and not cres.recommend_keep_raw,
+        f"blue_31 star {prow['source_id']} failed domain check: mode={cres.mode}",
+    )
     tp_new = cres.template_mas
 
     n = len(y)
@@ -246,68 +312,112 @@ def _score_blue_31_star(
     }
 
 
-def verify_blue_31() -> None:
+def verify_blue_31() -> int:
     with (TABLES_DIR / "blue_31_holdout_results.csv").open("r", encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f))
     ep_by_sid = _read_grouped_epochs(REPRO_DIR / "blue_31_holdout_epochs.csv")
     covz = np.load(REPRO_DIR / "blue_31_holdout_5p_cov.npz")
+    _validate_cohort_integrity("blue_31", EXPECTED_COUNTS["blue31"], rows, ep_by_sid, covz, 5)
     blue_corr = BlueChromaticityCorrector()
 
     max_chi_diff = 0.0
     max_cv_diff = 0.0
     max_cov_rel = 0.0
     max_se_rel = 0.0
+    max_derived_diff = 0.0
+
+    dchi_raw_list: list[float] = []
+    dchi_st_list: list[float] = []
+    drms_raw_list: list[float] = []
+    drms_st_list: list[float] = []
+    gof_raw_list: list[float] = []
+    gof_new_list: list[float] = []
 
     for idx, row in enumerate(rows):
         sid = row["source_id"]
-        assert str(covz["source_id"][idx]) == sid
+        _check(str(covz["source_id"][idx]) == sid, f"blue_31 source_id order mismatch at idx={idx}")
         sc = _score_blue_31_star(ep_by_sid[sid], row, blue_corr)
-        assert sc["n"] - 5 == int(covz["dof"][idx])
+        _check(sc["n"] - 5 == int(covz["dof"][idx]), f"blue_31 dof mismatch for {sid}")
 
         for mode, beta_calc in (("raw", sc["beta_raw"]), ("new", sc["beta_new"])):
-            th_pub = np.array([float(row[f"{mode}_full_{p}"]) for p in PARAM_NAMES_5], dtype=float)
-            assert np.allclose(beta_calc, th_pub, rtol=0.0, atol=1e-11)
-            assert np.allclose(th_pub, covz[f"{mode}_theta5"][idx], rtol=0.0, atol=1e-12)
-            max_chi_diff = max(max_chi_diff, abs(sc[f"{mode}_full_chi2"] - float(row[f"{mode}_full_chi2"])))
+            th_pub = np.array([_finite_float(row[f"{mode}_full_{p}"], f"blue_31 {sid} {mode}_full_{p}") for p in PARAM_NAMES_5], dtype=float)
+            th_cov = np.asarray(covz[f"{mode}_theta5"][idx], dtype=float)
+            _check(bool(np.all(np.isfinite(th_cov))), f"blue_31 {sid} {mode}_theta5 contains non-finite values")
+            _check(bool(np.allclose(beta_calc, th_pub, rtol=0.0, atol=1e-11)), f"blue_31 {mode} theta5 mismatch for {sid}")
+            _check(bool(np.allclose(th_pub, th_cov, rtol=0.0, atol=1e-12)), f"blue_31 {mode} covz theta5 mismatch for {sid}")
+            pub_chi2 = _finite_float(row[f"{mode}_full_chi2"], f"blue_31 {sid} {mode}_full_chi2")
+            npz_chi2 = _finite_float(covz[f"{mode}_chi2"][idx], f"blue_31 {sid} npz {mode}_chi2")
+            max_chi_diff = _safe_max_diff(max_chi_diff, abs(sc[f"{mode}_full_chi2"] - pub_chi2), f"blue_31 {sid} {mode} chi2")
+            max_chi_diff = _safe_max_diff(max_chi_diff, abs(sc[f"{mode}_full_chi2"] - npz_chi2), f"blue_31 {sid} npz {mode} chi2")
 
-            ref_cov = covz[f"{mode}_cov_formal"][idx]
+            pub_gof = _finite_float(row[f"{mode}_full_gof"], f"blue_31 {sid} {mode}_full_gof")
+            max_derived_diff = _safe_max_diff(max_derived_diff, abs(sc[f"{mode}_full_gof"] - pub_gof), f"blue_31 {sid} {mode}_full_gof")
+
+            ref_cov = np.asarray(covz[f"{mode}_cov_formal"][idx], dtype=float)
+            _check(bool(np.all(np.isfinite(ref_cov))), f"blue_31 {sid} {mode}_cov_formal contains non-finite values")
+            _check(bool(np.all(np.diag(ref_cov) > 0.0)), f"blue_31 {sid} {mode}_cov_formal non-positive diagonal")
             cov_scale = np.sqrt(np.outer(np.diag(ref_cov), np.diag(ref_cov)))
-            max_cov_rel = max(
+            max_cov_rel = _safe_max_diff(
                 max_cov_rel,
                 float(np.max(np.abs(sc["cov5"] - ref_cov) / np.maximum(cov_scale, 1e-30))),
+                f"blue_31 {sid} {mode} cov5",
             )
-            se_pub = np.array([float(row[f"{mode}_full_se_{p}"]) for p in PARAM_NAMES_5], dtype=float)
-            max_se_rel = max(
+            se_pub = np.array([_finite_float(row[f"{mode}_full_se_{p}"], f"blue_31 {sid} {mode}_full_se_{p}") for p in PARAM_NAMES_5], dtype=float)
+            max_se_rel = _safe_max_diff(
                 max_se_rel,
                 float(np.max(np.abs(sc["se5"] - se_pub) / np.maximum(se_pub, 1e-30))),
+                f"blue_31 {sid} {mode} se5",
             )
 
         for m in ("raw", "static", "new"):
-            max_cv_diff = max(max_cv_diff, abs(sc[f"{m}_cv_chi2"] - float(row[f"{m}_cv_chi2"])))
+            pub_cv = _finite_float(row[f"{m}_cv_chi2"], f"blue_31 {sid} {m}_cv_chi2")
+            max_cv_diff = _safe_max_diff(max_cv_diff, abs(sc[f"{m}_cv_chi2"] - pub_cv), f"blue_31 {sid} {m}_cv_chi2")
+            pub_cv_rms = _finite_float(row[f"{m}_cv_rms_mas"], f"blue_31 {sid} {m}_cv_rms_mas")
+            max_derived_diff = _safe_max_diff(max_derived_diff, abs(sc[f"{m}_cv_rms_mas"] - pub_cv_rms), f"blue_31 {sid} {m}_cv_rms_mas")
 
-    assert max_chi_diff < 1e-9, f"blue_31 full chi2 mismatch: {max_chi_diff}"
-    assert max_cv_diff < 1e-9, f"blue_31 CV chi2 mismatch: {max_cv_diff}"
-    assert max_cov_rel < 1e-10, f"blue_31 cov5 mismatch: {max_cov_rel}"
-    assert max_se_rel < 1e-10, f"blue_31 se5 mismatch: {max_se_rel}"
+        # Verify derived CV delta columns directly against recomputed 5-fold CV values
+        dchi_r = float(sc["raw_cv_chi2"]) - float(sc["new_cv_chi2"])
+        dchi_s = float(sc["static_cv_chi2"]) - float(sc["new_cv_chi2"])
+        drms_r = (float(sc["raw_cv_rms_mas"]) - float(sc["new_cv_rms_mas"])) * 1000.0
+        drms_s = (float(sc["static_cv_rms_mas"]) - float(sc["new_cv_rms_mas"])) * 1000.0
+        max_derived_diff = _safe_max_diff(max_derived_diff, abs(dchi_r - _finite_float(row["new_vs_raw_cv_dchi2_sum"], f"blue_31 {sid} new_vs_raw_cv_dchi2_sum")), f"blue_31 {sid} dchi_r")
+        max_derived_diff = _safe_max_diff(max_derived_diff, abs(dchi_s - _finite_float(row["new_vs_static_cv_dchi2_sum"], f"blue_31 {sid} new_vs_static_cv_dchi2_sum")), f"blue_31 {sid} dchi_s")
+        max_derived_diff = _safe_max_diff(max_derived_diff, abs(drms_r - _finite_float(row["new_vs_raw_cv_drms_uas"], f"blue_31 {sid} new_vs_raw_cv_drms_uas")), f"blue_31 {sid} drms_r")
+        max_derived_diff = _safe_max_diff(max_derived_diff, abs(drms_s - _finite_float(row["new_vs_static_cv_drms_uas"], f"blue_31 {sid} new_vs_static_cv_drms_uas")), f"blue_31 {sid} drms_s")
 
-    dchi_raw = np.array([float(r["new_vs_raw_cv_dchi2_sum"]) for r in rows])
-    dchi_st = np.array([float(r["new_vs_static_cv_dchi2_sum"]) for r in rows])
-    drms_raw = np.array([float(r["new_vs_raw_cv_drms_uas"]) for r in rows])
-    drms_st = np.array([float(r["new_vs_static_cv_drms_uas"]) for r in rows])
-    gof_raw = np.array([float(r["raw_full_gof"]) for r in rows])
-    gof_new = np.array([float(r["new_full_gof"]) for r in rows])
+        dchi_raw_list.append(dchi_r)
+        dchi_st_list.append(dchi_s)
+        drms_raw_list.append(drms_r)
+        drms_st_list.append(drms_s)
+        gof_raw_list.append(float(sc["raw_full_gof"]))
+        gof_new_list.append(float(sc["new_full_gof"]))
 
-    print("=== VERIFY PASSED: blue_31 (31/31 blind extreme-blue singles, 62 5p solutions & 5-fold CV) ===")
+    _check(max_chi_diff < 1e-9, f"blue_31 full chi2 mismatch: {max_chi_diff}")
+    _check(max_cv_diff < 1e-9, f"blue_31 CV chi2 mismatch: {max_cv_diff}")
+    _check(max_cov_rel < 1e-10, f"blue_31 cov5 mismatch: {max_cov_rel}")
+    _check(max_se_rel < 1e-10, f"blue_31 se5 mismatch: {max_se_rel}")
+    _check(max_derived_diff < 1e-8, f"blue_31 derived column mismatch: {max_derived_diff}")
+
+    dchi_raw = np.array(dchi_raw_list, dtype=float)
+    dchi_st = np.array(dchi_st_list, dtype=float)
+    drms_raw = np.array(drms_raw_list, dtype=float)
+    drms_st = np.array(drms_st_list, dtype=float)
+    gof_raw = np.array(gof_raw_list, dtype=float)
+    gof_new = np.array(gof_new_list, dtype=float)
+    n_rows = len(rows)
+
+    print(f"=== VERIFY PASSED: blue_31 ({n_rows}/{EXPECTED_COUNTS['blue31']} blind extreme-blue singles, {2 * n_rows} 5p solutions & 5-fold CV) ===")
     print(f"  max |full chi2 diff|     = {max_chi_diff:.2e}, max |5-fold CV chi2 diff| = {max_cv_diff:.2e}")
     print(f"  max |cov5 scaled rel|    = {max_cov_rel:.2e}, max |se5 rel diff|        = {max_se_rel:.2e}")
     print(
-        f"  5-fold CV wins: {int((dchi_raw > 0).sum())}/31 vs raw (med dchi2={np.median(dchi_raw):+.2f}, dRMS={np.median(drms_raw):+.2f} uas), "
-        f"{int((dchi_st > 0).sum())}/31 vs static (med dchi2={np.median(dchi_st):+.2f}, dRMS={np.median(drms_st):+.2f} uas)"
+        f"  5-fold CV wins: {int((dchi_raw > 0).sum())}/{n_rows} vs raw (med dchi2={np.median(dchi_raw):+.2f}, dRMS={np.median(drms_raw):+.2f} uas), "
+        f"{int((dchi_st > 0).sum())}/{n_rows} vs static (med dchi2={np.median(dchi_st):+.2f}, dRMS={np.median(drms_st):+.2f} uas)"
     )
     print(
         f"  Full-series 5p gof: median {np.median(gof_raw):.2f} -> {np.median(gof_new):.2f}, "
-        f"gof >= 4: {int((gof_raw >= 4.0).sum())}/31 -> {int((gof_new >= 4.0).sum())}/31"
+        f"gof >= 4: {int((gof_raw >= 4.0).sum())}/{n_rows} -> {int((gof_new >= 4.0).sum())}/{n_rows}"
     )
+    return n_rows
 
 
 # ---------------------------------------------------------------------------
@@ -319,6 +429,7 @@ def verify_red_104() -> list[dict[str, str]]:
         rows = list(csv.DictReader(f))
     ep_by_sid = _read_grouped_epochs(REPRO_DIR / "red_104_official_epochs.csv")
     covz = np.load(REPRO_DIR / "red_104_official_12p_cov.npz")
+    _validate_cohort_integrity("red_104", EXPECTED_COUNTS["red104"], rows, ep_by_sid, covz, 12)
 
     coef = np.load(PKG_DATA / "C_md_allsky_weighted_b3.npz")["coefficients"]
     gs = json.loads((PKG_DATA / "granule_boundaries_b3.json").read_text(encoding="utf-8"))["granules"]
@@ -329,10 +440,11 @@ def verify_red_104() -> list[dict[str, str]]:
     max_chi_diff = 0.0
     max_cov_rel = 0.0
     max_se_rel = 0.0
+    max_derived_diff = 0.0
 
     for idx, row in enumerate(rows):
         sid = row["source_id"]
-        assert str(covz["source_id"][idx]) == sid
+        _check(str(covz["source_id"][idx]) == sid, f"red_104 source_id order mismatch at idx={idx}")
         erows = ep_by_sid[sid]
         t_rec = np.array([float(r["t_rec_j2017p5_d"]) for r in erows], dtype=float)
         t_orb = np.array([float(r["t_bary_j2017p5_d"]) for r in erows], dtype=float)
@@ -352,91 +464,128 @@ def verify_red_104() -> list[dict[str, str]]:
         tau = np.clip(2.0 * (ob - beg[g_idx]) / (end[g_idx] - beg[g_idx]) - 1.0, -1.0, 1.0)
         nu_med = float(np.clip(np.median(nu_vals), 1.24, 1.36))
         adj_re = coef[g_idx, fov, 0] + coef[g_idx, fov, 1] * tau + coef[g_idx, fov, 2] * (nu_med - 1.31)
-        max_tp_diff = max(max_tp_diff, float(np.max(np.abs(adj_re - adj))) * 1000.0)
+        max_tp_diff = _safe_max_diff(max_tp_diff, float(np.max(np.abs(adj_re - adj))) * 1000.0, f"red_104 {sid} template")
 
         sn, cs = np.sin(psi), np.cos(psi)
         dof = len(y) - 12
-        assert dof == int(row["df"]) == int(covz["dof"][idx])
+        _check(dof == int(row["df"]) == int(covz["dof"][idx]), f"red_104 dof mismatch for {sid}")
 
+        recomp_chi: dict[str, float] = {}
+        recomp_gof: dict[str, float] = {}
+        recomp_e: dict[str, float] = {}
         for mode, a_vec in (("raw", np.zeros_like(y)), ("new", adj)):
             th = np.array([
-                float(row[f"{mode}_da_star_mas"]),
-                float(row[f"{mode}_ddec_mas"]),
-                float(row[f"{mode}_plx_mas"]),
-                float(row[f"{mode}_pmra_mas_yr"]),
-                float(row[f"{mode}_pmdec_mas_yr"]),
-                float(row[f"{mode}_ti_a_mas"]),
-                float(row[f"{mode}_ti_b_mas"]),
-                float(row[f"{mode}_ti_f_mas"]),
-                float(row[f"{mode}_ti_g_mas"]),
-                float(row[f"{mode}_p"]),
-                float(row[f"{mode}_e"]),
-                float(row[f"{mode}_tp_d"]),
+                _finite_float(row[f"{mode}_da_star_mas"], f"red_104 {sid} {mode}_da_star_mas"),
+                _finite_float(row[f"{mode}_ddec_mas"], f"red_104 {sid} {mode}_ddec_mas"),
+                _finite_float(row[f"{mode}_plx_mas"], f"red_104 {sid} {mode}_plx_mas"),
+                _finite_float(row[f"{mode}_pmra_mas_yr"], f"red_104 {sid} {mode}_pmra_mas_yr"),
+                _finite_float(row[f"{mode}_pmdec_mas_yr"], f"red_104 {sid} {mode}_pmdec_mas_yr"),
+                _finite_float(row[f"{mode}_ti_a_mas"], f"red_104 {sid} {mode}_ti_a_mas"),
+                _finite_float(row[f"{mode}_ti_b_mas"], f"red_104 {sid} {mode}_ti_b_mas"),
+                _finite_float(row[f"{mode}_ti_f_mas"], f"red_104 {sid} {mode}_ti_f_mas"),
+                _finite_float(row[f"{mode}_ti_g_mas"], f"red_104 {sid} {mode}_ti_g_mas"),
+                _finite_float(row[f"{mode}_p"], f"red_104 {sid} {mode}_p"),
+                _finite_float(row[f"{mode}_e"], f"red_104 {sid} {mode}_e"),
+                _finite_float(row[f"{mode}_tp_d"], f"red_104 {sid} {mode}_tp_d"),
             ], dtype=float)
-            assert np.allclose(th, covz[f"{mode}_theta12"][idx], rtol=0.0, atol=1e-12)
+            th_cov = np.asarray(covz[f"{mode}_theta12"][idx], dtype=float)
+            _check(bool(np.all(np.isfinite(th_cov))), f"red_104 {sid} {mode}_theta12 contains non-finite values")
+            _check(bool(np.allclose(th, th_cov, rtol=0.0, atol=1e-12)), f"red_104 {mode} theta12 mismatch for {sid}")
 
             y_pred, _ = rf127.model_12p(th, t_orb, sn, cs, pf)
-            chi2 = float(np.sum(((y - a_vec - y_pred) / err) ** 2))
-            max_chi_diff = max(max_chi_diff, abs(chi2 - float(row[f"{mode}_chi2"])))
+            resid = y - a_vec - y_pred
+            chi2 = float(np.sum((resid / err) ** 2))
+            pub_chi2 = _finite_float(row[f"{mode}_chi2"], f"red_104 {sid} {mode}_chi2")
+            npz_chi2 = _finite_float(covz[f"{mode}_chi2"][idx], f"red_104 {sid} npz {mode}_chi2")
+            max_chi_diff = _safe_max_diff(max_chi_diff, abs(chi2 - pub_chi2), f"red_104 {sid} {mode} chi2")
+            max_chi_diff = _safe_max_diff(max_chi_diff, abs(chi2 - npz_chi2), f"red_104 {sid} npz {mode} chi2")
+
+            gof_v = wilson_hilferty(chi2, dof)
+            rms_v = float(np.sqrt(np.mean(resid ** 2)))
+            max_derived_diff = _safe_max_diff(max_derived_diff, abs(gof_v - _finite_float(row[f"{mode}_gof"], f"red_104 {sid} {mode}_gof")), f"red_104 {sid} {mode}_gof")
+            max_derived_diff = _safe_max_diff(max_derived_diff, abs(rms_v - _finite_float(row[f"{mode}_rms_mas"], f"red_104 {sid} {mode}_rms_mas")), f"red_104 {sid} {mode}_rms_mas")
+            recomp_chi[mode] = chi2
+            recomp_gof[mode] = gof_v
+            recomp_e[mode] = float(th[10])
 
             Jw = rf127.jacobian_12p(th, t_orb, sn, cs, pf, err)
             cov = np.linalg.inv(Jw.T @ Jw)
             cov = 0.5 * (cov + cov.T)
-            ref_cov = covz[f"{mode}_cov_formal"][idx]
+            ref_cov = np.asarray(covz[f"{mode}_cov_formal"][idx], dtype=float)
+            _check(bool(np.all(np.isfinite(ref_cov))), f"red_104 {sid} {mode}_cov_formal contains non-finite values")
+            _check(bool(np.all(np.diag(ref_cov) > 0.0)), f"red_104 {sid} {mode}_cov_formal non-positive diagonal")
             cov_scale = np.sqrt(np.outer(np.diag(ref_cov), np.diag(ref_cov)))
-            max_cov_rel = max(
+            max_cov_rel = _safe_max_diff(
                 max_cov_rel,
                 float(np.max(np.abs(cov - ref_cov) / np.maximum(cov_scale, 1e-30))),
+                f"red_104 {sid} {mode} cov12",
             )
 
             se = np.sqrt(np.diag(cov))
-            pub_fse = np.array([float(row[f"{mode}_formal_se_{p}"]) for p in PARAM_NAMES_12], dtype=float)
-            assert float(np.max(np.abs(se - pub_fse) / np.maximum(pub_fse, 1e-30))) < 1e-9
+            pub_fse = np.array([_finite_float(row[f"{mode}_formal_se_{p}"], f"red_104 {sid} {mode}_formal_se_{p}") for p in PARAM_NAMES_12], dtype=float)
+            fse_rel = float(np.max(np.abs(se - pub_fse) / np.maximum(pub_fse, 1e-30)))
+            _check(math.isfinite(fse_rel) and fse_rel < 1e-9, f"red_104 {mode} formal SE mismatch for {sid}: {fse_rel}")
 
             a0, se_a0, inc_d, se_inc, om_d, Om_d = ti_to_campbell_and_se(th[5], th[6], th[7], th[8], cov[5:9, 5:9])
-            jit = float(row[f"{mode}_jit_mas"])
-            assert abs(jit - float(covz[f"{mode}_jit_mas"][idx])) < 1e-12
+            jit = _finite_float(row[f"{mode}_jit_mas"], f"red_104 {sid} {mode}_jit_mas")
+            cov_jit = _finite_float(covz[f"{mode}_jit_mas"][idx], f"red_104 {sid} covz {mode}_jit_mas")
+            _check(abs(jit - cov_jit) < 1e-12, f"red_104 {mode} jitter mismatch for {sid}")
             Jw_j = rf127.jacobian_12p(th, t_orb, sn, cs, pf, np.hypot(err, jit))
             cov_j = np.linalg.inv(Jw_j.T @ Jw_j)
             cov_j = 0.5 * (cov_j + cov_j.T)
             se_j = np.sqrt(np.diag(cov_j))
-            _, se_a0_j, _, _, _, _ = ti_to_campbell_and_se(th[5], th[6], th[7], th[8], cov_j[5:9, 5:9])
+            _, se_a0_j, _, se_inc_j, _, _ = ti_to_campbell_and_se(th[5], th[6], th[7], th[8], cov_j[5:9, 5:9])
             rsc = math.sqrt(max(1.0, chi2 / dof))
-            assert abs(rsc - float(row[f"{mode}_rescaled_scale"])) < 1e-12
+            pub_rsc = _finite_float(row[f"{mode}_rescaled_scale"], f"red_104 {sid} {mode}_rescaled_scale")
+            npz_rsc = _finite_float(covz[f"{mode}_rescaled_scale"][idx], f"red_104 {sid} npz {mode}_rescaled_scale")
+            _check(abs(rsc - pub_rsc) < 1e-12, f"red_104 {mode} rescaled_scale mismatch for {sid}")
+            _check(abs(rsc - npz_rsc) < 1e-12, f"red_104 npz {mode} rescaled_scale mismatch for {sid}")
 
-            max_se_rel = max(
-                max_se_rel,
-                abs(a0 - float(row[f"{mode}_a0_mas"])) / max(a0, 1e-30),
-                abs(se_a0_j - float(row[f"{mode}_a0_err_mas"])) / max(se_a0_j, 1e-30),
-                abs(se_a0_j - float(row[f"{mode}_se_a0_mas"])) / max(se_a0_j, 1e-30),
-                abs(se_j[2] - float(row[f"{mode}_plx_err_mas"])) / max(se_j[2], 1e-30),
-                abs(se_j[2] - float(row[f"{mode}_se_plx_mas"])) / max(se_j[2], 1e-30),
-                abs((a0 / se_a0_j) - float(row[f"{mode}_sig"])) / max(a0 / se_a0_j, 1e-30),
-                abs(inc_d - float(row[f"{mode}_inc_deg"])) / 180.0,
-            )
-            assert abs(om_d - float(row[f"{mode}_arg_periastron_deg"])) < 1e-9
-            assert abs(Om_d - float(row[f"{mode}_pos_ascending_node_deg"])) < 1e-9
+            for diff_val, lbl in (
+                (abs(a0 - _finite_float(row[f"{mode}_a0_mas"], f"red_104 {sid} {mode}_a0_mas")) / max(a0, 1e-30), "a0"),
+                (abs(se_a0_j - _finite_float(row[f"{mode}_a0_err_mas"], f"red_104 {sid} {mode}_a0_err_mas")) / max(se_a0_j, 1e-30), "a0_err"),
+                (abs(se_a0_j - _finite_float(row[f"{mode}_se_a0_mas"], f"red_104 {sid} {mode}_se_a0_mas")) / max(se_a0_j, 1e-30), "se_a0"),
+                (abs(se_j[2] - _finite_float(row[f"{mode}_plx_err_mas"], f"red_104 {sid} {mode}_plx_err_mas")) / max(se_j[2], 1e-30), "plx_err"),
+                (abs(se_j[2] - _finite_float(row[f"{mode}_se_plx_mas"], f"red_104 {sid} {mode}_se_plx_mas")) / max(se_j[2], 1e-30), "se_plx"),
+                (abs(se_j[3] - _finite_float(row[f"{mode}_se_pmra_mas_yr"], f"red_104 {sid} {mode}_se_pmra_mas_yr")) / max(se_j[3], 1e-30), "se_pmra"),
+                (abs(se_j[4] - _finite_float(row[f"{mode}_se_pmdec_mas_yr"], f"red_104 {sid} {mode}_se_pmdec_mas_yr")) / max(se_j[4], 1e-30), "se_pmdec"),
+                (abs(se_j[9] - _finite_float(row[f"{mode}_se_p_d"], f"red_104 {sid} {mode}_se_p_d")) / max(se_j[9], 1e-30), "se_p"),
+                (abs(se_j[10] - _finite_float(row[f"{mode}_se_e"], f"red_104 {sid} {mode}_se_e")) / max(se_j[10], 1e-30), "se_e"),
+                (abs(se_inc_j - _finite_float(row[f"{mode}_se_inc_deg"], f"red_104 {sid} {mode}_se_inc_deg")) / max(se_inc_j, 1e-30), "se_inc"),
+                (abs((a0 / se_a0_j) - _finite_float(row[f"{mode}_sig"], f"red_104 {sid} {mode}_sig")) / max(a0 / se_a0_j, 1e-30), "sig"),
+                (abs(inc_d - _finite_float(row[f"{mode}_inc_deg"], f"red_104 {sid} {mode}_inc_deg")) / 180.0, "inc"),
+            ):
+                max_se_rel = _safe_max_diff(max_se_rel, diff_val, f"red_104 {sid} {mode} {lbl}")
+            _check(abs(om_d - _finite_float(row[f"{mode}_arg_periastron_deg"], f"red_104 {sid} {mode}_arg_periastron_deg")) < 1e-9, f"red_104 {mode} omega mismatch for {sid}")
+            _check(abs(Om_d - _finite_float(row[f"{mode}_pos_ascending_node_deg"], f"red_104 {sid} {mode}_pos_ascending_node_deg")) < 1e-9, f"red_104 {mode} Omega mismatch for {sid}")
 
-    assert max_tp_diff < 1e-10, f"red_104 template diff: {max_tp_diff} uas"
-    assert max_chi_diff < 1e-8, f"red_104 chi2 mismatch: {max_chi_diff}"
-    assert max_cov_rel < 1e-9, f"red_104 cov12 mismatch: {max_cov_rel}"
-    assert max_se_rel < 1e-8, f"red_104 jit se/sig/Campbell mismatch: {max_se_rel}"
+        max_derived_diff = _safe_max_diff(max_derived_diff, abs((recomp_chi["raw"] - recomp_chi["new"]) - _finite_float(row["delta_chi2_raw_minus_new"], f"red_104 {sid} delta_chi2_raw_minus_new")), f"red_104 {sid} delta_chi2")
+        max_derived_diff = _safe_max_diff(max_derived_diff, abs((recomp_gof["raw"] - recomp_gof["new"]) - _finite_float(row["delta_gof_raw_minus_new"], f"red_104 {sid} delta_gof_raw_minus_new")), f"red_104 {sid} delta_gof")
+        max_derived_diff = _safe_max_diff(max_derived_diff, abs((recomp_e["new"] - recomp_e["raw"]) - _finite_float(row["delta_e"], f"red_104 {sid} delta_e")), f"red_104 {sid} delta_e")
+
+    _check(max_tp_diff < 1e-10, f"red_104 template diff: {max_tp_diff} uas")
+    _check(max_chi_diff < 1e-8, f"red_104 chi2 mismatch: {max_chi_diff}")
+    _check(max_cov_rel < 1e-9, f"red_104 cov12 mismatch: {max_cov_rel}")
+    _check(max_se_rel < 1e-8, f"red_104 jit se/sig/Campbell mismatch: {max_se_rel}")
+    _check(max_derived_diff < 1e-7, f"red_104 derived column mismatch: {max_derived_diff}")
 
     ind = [r for r in rows if r["in_domain_42"] == "True"]
+    _check(len(ind) == 42, f"red_104 expected 42 in-domain sources, got {len(ind)}")
     gof_r = np.array([float(r["raw_gof"]) for r in ind])
     gof_n = np.array([float(r["new_gof"]) for r in ind])
     sig_r = np.array([float(r["raw_sig"]) for r in ind])
     sig_n = np.array([float(r["new_sig"]) for r in ind])
     j_r = (gof_r < 4.0) & (sig_r > 10.0)
     j_n = (gof_n < 4.0) & (sig_n > 10.0)
+    n_rows = len(rows)
 
-    print("=== VERIFY PASSED: red_104 (104/104 official-mask M-dwarf binaries, 208 12p orbits & covariances) ===")
+    print(f"=== VERIFY PASSED: red_104 ({n_rows}/{EXPECTED_COUNTS['red104']} official-mask M-dwarf binaries, {2 * n_rows} 12p orbits & covariances) ===")
     print(f"  max |template diff|      = {max_tp_diff:.2e} uas, max |chi2 diff| = {max_chi_diff:.2e}")
     print(f"  max |cov12 scaled rel|   = {max_cov_rel:.2e}, max |se12/Campbell rel| = {max_se_rel:.2e}")
     print(
-        f"  In-domain 42: {int((gof_n < gof_r).sum())}/42 improved, median gof {np.median(gof_r):.2f} -> {np.median(gof_n):.2f}, "
+        f"  In-domain {len(ind)}: {int((gof_n < gof_r).sum())}/{len(ind)} improved, median gof {np.median(gof_r):.2f} -> {np.median(gof_n):.2f}, "
         f"median sig {np.median(sig_r):.1f} -> {np.median(sig_n):.1f}, "
-        f"joint cut (gof<4 & sig>10) {int(j_r.sum())}/42 -> {int(j_n.sum())}/42 (gof<4 alone: {int((gof_r < 4.0).sum())}/42 -> {int((gof_n < 4.0).sum())}/42)"
+        f"joint cut (gof<4 & sig>10) {int(j_r.sum())}/{len(ind)} -> {int(j_n.sum())}/{len(ind)} (gof<4 alone: {int((gof_r < 4.0).sum())}/{len(ind)} -> {int((gof_n < 4.0).sum())}/{len(ind)})"
     )
     return rows
 
@@ -450,6 +599,7 @@ def verify_blue_105() -> list[dict[str, str]]:
         rows = list(csv.DictReader(f))
     ep_by_sid = _read_grouped_epochs(REPRO_DIR / "blue_105_official_epochs.csv")
     covz = np.load(REPRO_DIR / "blue_105_official_12p_cov.npz")
+    _validate_cohort_integrity("blue_105", EXPECTED_COUNTS["blue105"], rows, ep_by_sid, covz, 12)
     blue_corr = BlueChromaticityCorrector()
 
     max_tp_rms_diff = 0.0
@@ -457,10 +607,11 @@ def verify_blue_105() -> list[dict[str, str]]:
     max_cov_rel = 0.0
     max_se_rel = 0.0
     max_sig_diff = 0.0
+    max_derived_diff = 0.0
 
     for idx, row in enumerate(rows):
         sid = row["source_id"]
-        assert str(covz["source_id"][idx]) == sid
+        _check(str(covz["source_id"][idx]) == sid, f"blue_105 source_id order mismatch at idx={idx}")
         erows = ep_by_sid[sid]
         tids = np.array([int(r["transit_id"]) for r in erows], dtype=np.int64)
         obs_tcb = np.array([int(r["obs_time_tcb"]) for r in erows], dtype=np.int64)
@@ -482,99 +633,152 @@ def verify_blue_105() -> list[dict[str, str]]:
             is_binary=True,
         )
         if row["in_default_domain"] == "True":
-            assert cres.mode == "apply" and not cres.recommend_keep_raw
+            _check(
+                cres.mode == "apply" and not cres.recommend_keep_raw,
+                f"blue_105 in-domain star {sid} failed domain check: mode={cres.mode}",
+            )
         elif row["solution_type"] == "Orbital":
-            assert cres.recommend_keep_raw
+            _check(cres.recommend_keep_raw, f"blue_105 out-of-domain Orbital star {sid} was not gated")
         tp_new = cres.template_mas
-        max_tp_rms_diff = max(
+        max_tp_rms_diff = _safe_max_diff(
             max_tp_rms_diff,
-            abs(float(np.sqrt(np.mean(tp_new**2)) * 1000.0) - float(row["new_tp_rms_uas"])),
+            abs(float(np.sqrt(np.mean(tp_new**2)) * 1000.0) - _finite_float(row["new_tp_rms_uas"], f"blue_105 {sid} new_tp_rms_uas")),
+            f"blue_105 {sid} template rms",
         )
 
         sn, cs = np.sin(psi), np.cos(psi)
         dof = len(y) - 12
-        assert dof == int(row["raw_full_dof"]) == int(covz["dof"][idx])
+        _check(dof == int(row["raw_full_dof"]) == int(covz["dof"][idx]), f"blue_105 dof mismatch for {sid}")
 
+        recomp_gof: dict[str, float] = {}
         for mode, a_vec in (("raw", np.zeros_like(y)), ("new", tp_new)):
             th_csv = np.array([
-                float(row[f"{mode}_full_da_star_mas"]),
-                float(row[f"{mode}_full_ddec_mas"]),
-                float(row[f"{mode}_full_plx_mas"]),
-                float(row[f"{mode}_full_pmra_mas_yr"]),
-                float(row[f"{mode}_full_pmdec_mas_yr"]),
-                float(row[f"{mode}_full_ti_a_mas"]),
-                float(row[f"{mode}_full_ti_b_mas"]),
-                float(row[f"{mode}_full_ti_f_mas"]),
-                float(row[f"{mode}_full_ti_g_mas"]),
-                float(row[f"{mode}_full_P_d"]),
-                float(row[f"{mode}_full_e"]),
-                float(row[f"{mode}_full_tp_d"]),
+                _finite_float(row[f"{mode}_full_da_star_mas"], f"blue_105 {sid} {mode}_full_da_star_mas"),
+                _finite_float(row[f"{mode}_full_ddec_mas"], f"blue_105 {sid} {mode}_full_ddec_mas"),
+                _finite_float(row[f"{mode}_full_plx_mas"], f"blue_105 {sid} {mode}_full_plx_mas"),
+                _finite_float(row[f"{mode}_full_pmra_mas_yr"], f"blue_105 {sid} {mode}_full_pmra_mas_yr"),
+                _finite_float(row[f"{mode}_full_pmdec_mas_yr"], f"blue_105 {sid} {mode}_full_pmdec_mas_yr"),
+                _finite_float(row[f"{mode}_full_ti_a_mas"], f"blue_105 {sid} {mode}_full_ti_a_mas"),
+                _finite_float(row[f"{mode}_full_ti_b_mas"], f"blue_105 {sid} {mode}_full_ti_b_mas"),
+                _finite_float(row[f"{mode}_full_ti_f_mas"], f"blue_105 {sid} {mode}_full_ti_f_mas"),
+                _finite_float(row[f"{mode}_full_ti_g_mas"], f"blue_105 {sid} {mode}_full_ti_g_mas"),
+                _finite_float(row[f"{mode}_full_P_d"], f"blue_105 {sid} {mode}_full_P_d"),
+                _finite_float(row[f"{mode}_full_e"], f"blue_105 {sid} {mode}_full_e"),
+                _finite_float(row[f"{mode}_full_tp_d"], f"blue_105 {sid} {mode}_full_tp_d"),
             ], dtype=float)
-            th = covz[f"{mode}_theta12"][idx]
+            th = np.asarray(covz[f"{mode}_theta12"][idx], dtype=float)
+            _check(bool(np.all(np.isfinite(th))), f"blue_105 {sid} {mode}_theta12 contains non-finite values")
             non_plx = [0, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11]
-            assert np.allclose(th_csv[non_plx], th[non_plx], rtol=0.0, atol=1e-12)
-            assert abs(th_csv[2] - th[2]) < 1e-6
+            _check(bool(np.allclose(th_csv[non_plx], th[non_plx], rtol=0.0, atol=1e-12)), f"blue_105 {mode} theta12 mismatch for {sid}")
+            _check(abs(th_csv[2] - th[2]) < 1e-6, f"blue_105 {mode} parallax mismatch for {sid}")
 
             y_pred, _ = rf127.model_12p(th, t_orb, sn, cs, pf)
-            chi2 = float(np.sum(((y - a_vec - y_pred) / err) ** 2))
-            max_chi_diff = max(max_chi_diff, abs(chi2 - float(row[f"{mode}_full_chi2"])))
+            resid = y - a_vec - y_pred
+            chi2 = float(np.sum((resid / err) ** 2))
+            pub_chi2 = _finite_float(row[f"{mode}_full_chi2"], f"blue_105 {sid} {mode}_full_chi2")
+            npz_chi2 = _finite_float(covz[f"{mode}_chi2"][idx], f"blue_105 {sid} npz {mode}_chi2")
+            max_chi_diff = _safe_max_diff(max_chi_diff, abs(chi2 - pub_chi2), f"blue_105 {sid} {mode} chi2")
+            max_chi_diff = _safe_max_diff(max_chi_diff, abs(chi2 - npz_chi2), f"blue_105 {sid} npz {mode} chi2")
+
+            gof_v = wilson_hilferty(chi2, dof)
+            rms_v = float(np.sqrt(np.mean(resid ** 2)))
+            max_derived_diff = _safe_max_diff(max_derived_diff, abs(gof_v - _finite_float(row[f"{mode}_full_gof"], f"blue_105 {sid} {mode}_full_gof")), f"blue_105 {sid} {mode}_full_gof")
+            max_derived_diff = _safe_max_diff(max_derived_diff, abs(rms_v - _finite_float(row[f"{mode}_full_rms_mas"], f"blue_105 {sid} {mode}_full_rms_mas")), f"blue_105 {sid} {mode}_full_rms_mas")
+            recomp_gof[mode] = gof_v
 
             Jw = rf127.jacobian_12p(th, t_orb, sn, cs, pf, err)
             cov = np.linalg.inv(Jw.T @ Jw)
             cov = 0.5 * (cov + cov.T)
-            ref_cov = covz[f"{mode}_cov_formal"][idx]
+            ref_cov = np.asarray(covz[f"{mode}_cov_formal"][idx], dtype=float)
+            _check(bool(np.all(np.isfinite(ref_cov))), f"blue_105 {sid} {mode}_cov_formal contains non-finite values")
+            _check(bool(np.all(np.diag(ref_cov) > 0.0)), f"blue_105 {sid} {mode}_cov_formal non-positive diagonal")
             cov_scale = np.sqrt(np.outer(np.diag(ref_cov), np.diag(ref_cov)))
-            max_cov_rel = max(
+            max_cov_rel = _safe_max_diff(
                 max_cov_rel,
                 float(np.max(np.abs(cov - ref_cov) / np.maximum(cov_scale, 1e-30))),
+                f"blue_105 {sid} {mode} cov12",
             )
 
             se = np.sqrt(np.diag(cov))
-            pub_fse = np.array([float(row[f"{mode}_full_formal_se_{p}"]) for p in PARAM_NAMES_12], dtype=float)
-            max_se_rel = max(max_se_rel, float(np.max(np.abs(se - pub_fse) / np.maximum(pub_fse, 1e-30))))
+            pub_fse = np.array([_finite_float(row[f"{mode}_full_formal_se_{p}"], f"blue_105 {sid} {mode}_full_formal_se_{p}") for p in PARAM_NAMES_12], dtype=float)
+            max_se_rel = _safe_max_diff(
+                max_se_rel,
+                float(np.max(np.abs(se - pub_fse) / np.maximum(pub_fse, 1e-30))),
+                f"blue_105 {sid} {mode} formal_se",
+            )
 
             a0, se_a0, inc_d, _, om_d, Om_d = ti_to_campbell_and_se(th[5], th[6], th[7], th[8], cov[5:9, 5:9])
-            jit = float(row[f"{mode}_full_jit_mas"])
+            jit = _finite_float(row[f"{mode}_full_jit_mas"], f"blue_105 {sid} {mode}_full_jit_mas")
+            npz_jit = _finite_float(covz[f"{mode}_jit_mas"][idx], f"blue_105 {sid} npz {mode}_jit_mas")
+            _check(abs(jit - npz_jit) < 1e-12, f"blue_105 npz {mode} jitter mismatch for {sid}")
             rsc = math.sqrt(max(1.0, chi2 / dof))
-            assert abs(rsc - float(row[f"{mode}_full_rescaled_scale"])) < 1e-12
+            pub_rsc = _finite_float(row[f"{mode}_full_rescaled_scale"], f"blue_105 {sid} {mode}_full_rescaled_scale")
+            npz_rsc = _finite_float(covz[f"{mode}_rescaled_scale"][idx], f"blue_105 {sid} npz {mode}_rescaled_scale")
+            _check(abs(rsc - pub_rsc) < 1e-12, f"blue_105 {mode} rescaled_scale mismatch for {sid}")
+            _check(abs(rsc - npz_rsc) < 1e-12, f"blue_105 npz {mode} rescaled_scale mismatch for {sid}")
             Jw_j = rf127.jacobian_12p(th, t_orb, sn, cs, pf, np.hypot(err, jit))
             cov_j = np.linalg.inv(Jw_j.T @ Jw_j)
             cov_j = 0.5 * (cov_j + cov_j.T)
-            _, se_a0_j, _, _, _, _ = ti_to_campbell_and_se(th[5], th[6], th[7], th[8], cov_j[5:9, 5:9])
+            se_j = np.sqrt(np.diag(cov_j))
+            _, se_a0_j, _, se_inc_j, _, _ = ti_to_campbell_and_se(th[5], th[6], th[7], th[8], cov_j[5:9, 5:9])
 
-            max_se_rel = max(
-                max_se_rel,
-                abs(a0 - float(row[f"{mode}_full_a0_mas"])) / max(a0, 1e-30),
-                abs(se_a0 - float(row[f"{mode}_full_formal_se_a0_mas"])) / max(se_a0, 1e-30),
-                abs(se_a0_j - float(row[f"{mode}_full_se_a0_mas"])) / max(se_a0_j, 1e-30),
+            for diff_val, lbl in (
+                (abs(a0 - _finite_float(row[f"{mode}_full_a0_mas"], f"blue_105 {sid} {mode}_full_a0_mas")) / max(a0, 1e-30), "a0"),
+                (abs(se_a0 - _finite_float(row[f"{mode}_full_formal_se_a0_mas"], f"blue_105 {sid} {mode}_full_formal_se_a0_mas")) / max(se_a0, 1e-30), "formal_se_a0"),
+                (abs(se_a0_j - _finite_float(row[f"{mode}_full_se_a0_mas"], f"blue_105 {sid} {mode}_full_se_a0_mas")) / max(se_a0_j, 1e-30), "se_a0"),
+                (abs(se_j[2] - _finite_float(row[f"{mode}_full_se_plx_mas"], f"blue_105 {sid} {mode}_full_se_plx_mas")) / max(se_j[2], 1e-30), "se_plx"),
+                (abs(se_j[3] - _finite_float(row[f"{mode}_full_se_pmra_mas_yr"], f"blue_105 {sid} {mode}_full_se_pmra_mas_yr")) / max(se_j[3], 1e-30), "se_pmra"),
+                (abs(se_j[4] - _finite_float(row[f"{mode}_full_se_pmdec_mas_yr"], f"blue_105 {sid} {mode}_full_se_pmdec_mas_yr")) / max(se_j[4], 1e-30), "se_pmdec"),
+                (abs(se_j[9] - _finite_float(row[f"{mode}_full_se_p_d"], f"blue_105 {sid} {mode}_full_se_p_d")) / max(se_j[9], 1e-30), "se_p"),
+                (abs(se_j[10] - _finite_float(row[f"{mode}_full_se_e"], f"blue_105 {sid} {mode}_full_se_e")) / max(se_j[10], 1e-30), "se_e"),
+                (abs(se_inc_j - _finite_float(row[f"{mode}_full_se_inc_deg"], f"blue_105 {sid} {mode}_full_se_inc_deg")) / max(se_inc_j, 1e-30), "se_inc"),
+            ):
+                max_se_rel = _safe_max_diff(max_se_rel, diff_val, f"blue_105 {sid} {mode} {lbl}")
+            sig_v = a0 / se_a0_j
+            pub_sig = _finite_float(row[f"{mode}_full_sig"], f"blue_105 {sid} {mode}_full_sig")
+            max_sig_diff = _safe_max_diff(max_sig_diff, abs(sig_v - pub_sig), f"blue_105 {sid} {mode} sig")
+            expected_gate = (gof_v < 4.0) and (sig_v > 10.0)
+            pub_gate_str = row[f"{mode}_full_dual_gate"]
+            _check(pub_gate_str in ("True", "False"), f"blue_105 {sid} invalid {mode}_full_dual_gate={pub_gate_str!r}")
+            _check(
+                (pub_gate_str == "True") == expected_gate,
+                f"blue_105 {sid} {mode}_full_dual_gate={pub_gate_str} disagrees with gof={gof_v:.4f}, sig={sig_v:.4f}",
             )
-            max_sig_diff = max(max_sig_diff, abs((a0 / se_a0_j) - float(row[f"{mode}_full_sig"])))
-            assert abs(inc_d - float(row[f"{mode}_full_inc_deg"])) < 1e-9
-            assert abs(om_d - float(row[f"{mode}_full_arg_periastron_deg"])) < 1e-9
-            assert abs(Om_d - float(row[f"{mode}_full_pos_ascending_node_deg"])) < 1e-9
+            _check(abs(inc_d - _finite_float(row[f"{mode}_full_inc_deg"], f"blue_105 {sid} {mode}_full_inc_deg")) < 1e-9, f"blue_105 {mode} inc mismatch for {sid}")
+            _check(abs(om_d - _finite_float(row[f"{mode}_full_arg_periastron_deg"], f"blue_105 {sid} {mode}_full_arg_periastron_deg")) < 1e-9, f"blue_105 {mode} omega mismatch for {sid}")
+            _check(abs(Om_d - _finite_float(row[f"{mode}_full_pos_ascending_node_deg"], f"blue_105 {sid} {mode}_full_pos_ascending_node_deg")) < 1e-9, f"blue_105 {mode} Omega mismatch for {sid}")
 
-    assert max_tp_rms_diff < 1e-10, f"blue_105 template rms diff: {max_tp_rms_diff} uas"
-    assert max_chi_diff < 1e-4, f"blue_105 chi2 mismatch: {max_chi_diff}"
-    assert max_cov_rel < 1e-9, f"blue_105 cov12 mismatch: {max_cov_rel}"
-    assert max_se_rel < 1e-6, f"blue_105 se/Campbell mismatch: {max_se_rel}"
-    assert max_sig_diff < 1e-4, f"blue_105 sig mismatch: {max_sig_diff}"
+        max_derived_diff = _safe_max_diff(
+            max_derived_diff,
+            abs((recomp_gof["raw"] - recomp_gof["new"]) - _finite_float(row["new_vs_raw_full_dgof"], f"blue_105 {sid} new_vs_raw_full_dgof")),
+            f"blue_105 {sid} new_vs_raw_full_dgof",
+        )
+
+    _check(max_tp_rms_diff < 1e-10, f"blue_105 template rms diff: {max_tp_rms_diff} uas")
+    _check(max_chi_diff < 1e-4, f"blue_105 chi2 mismatch: {max_chi_diff}")
+    _check(max_cov_rel < 1e-9, f"blue_105 cov12 mismatch: {max_cov_rel}")
+    _check(max_se_rel < 1e-6, f"blue_105 se/Campbell mismatch: {max_se_rel}")
+    _check(max_sig_diff < 1e-4, f"blue_105 sig mismatch: {max_sig_diff}")
+    _check(max_derived_diff < 1e-4, f"blue_105 derived column mismatch: {max_derived_diff}")
 
     ind = [r for r in rows if r["in_default_domain"] == "True"]
+    _check(len(ind) == 91, f"blue_105 expected 91 in-domain sources, got {len(ind)}")
     ub = [r for r in ind if r["nu_band"] == "ultrablue_1p85_1p89"]
-    alpha_all = np.median([float(r["alpha_new_1p"]) for r in ind])
-    alpha_ub = np.median([float(r["alpha_new_1p"]) for r in ub])
+    alpha_all = np.median([_finite_float(r["alpha_new_1p"], f"blue_105 {r['source_id']} alpha_new_1p") for r in ind])
+    alpha_ub = np.median([_finite_float(r["alpha_new_1p"], f"blue_105 {r['source_id']} alpha_new_1p") for r in ub])
     gof_r = np.array([float(r["raw_full_gof"]) for r in ind])
     gof_n = np.array([float(r["new_full_gof"]) for r in ind])
     j_r = np.array([r["raw_full_dual_gate"] == "True" for r in ind])
     j_n = np.array([r["new_full_dual_gate"] == "True" for r in ind])
+    n_rows = len(rows)
 
-    print("=== VERIFY PASSED: blue_105 (105/105 post-hoc blue binaries, 210 12p orbits & covariances) ===")
+    print(f"=== VERIFY PASSED: blue_105 ({n_rows}/{EXPECTED_COUNTS['blue105']} post-hoc blue binaries, {2 * n_rows} 12p orbits & covariances) ===")
     print(f"  max |template rms diff|  = {max_tp_rms_diff:.2e} uas, max |chi2 diff| = {max_chi_diff:.2e}")
     print(f"  max |cov12 scaled rel|   = {max_cov_rel:.2e}, max |sig diff|  = {max_sig_diff:.2e}")
     print(
-        f"  In-domain 91: median alpha_new={alpha_all:.3f} (ultrablue N={len(ub)}: {alpha_ub:.3f}), "
-        f"{int((gof_n < gof_r).sum())}/91 improved, median gof {np.median(gof_r):.2f} -> {np.median(gof_n):.2f}, "
-        f"joint cut {int(j_r.sum())}/91 -> {int(j_n.sum())}/91"
+        f"  In-domain {len(ind)}: median alpha_new={alpha_all:.3f} (ultrablue N={len(ub)}: {alpha_ub:.3f}), "
+        f"{int((gof_n < gof_r).sum())}/{len(ind)} improved, median gof {np.median(gof_r):.2f} -> {np.median(gof_n):.2f}, "
+        f"joint cut {int(j_r.sum())}/{len(ind)} -> {int(j_n.sum())}/{len(ind)}"
     )
     return rows
 
@@ -582,6 +786,7 @@ def verify_blue_105() -> list[dict[str, str]]:
 def verify_section_4_5_scaling(red_rows: list[dict[str, str]], blue_rows: list[dict[str, str]]) -> None:
     r42 = [r for r in red_rows if r["in_domain_42"] == "True"]
     b91 = [r for r in blue_rows if r["in_default_domain"] == "True"]
+    _check(len(r42) == 42 and len(b91) == 91, f"Section 4.5 expected 42 red + 91 blue, got {len(r42)} + {len(b91)}")
 
     a0_r = np.array([float(r["raw_a0_mas"]) * 1000.0 for r in r42])
     a0_b = np.array([float(r["raw_full_a0_mas"]) * 1000.0 for r in b91])
@@ -615,7 +820,7 @@ def verify_section_4_5_scaling(red_rows: list[dict[str, str]], blue_rows: list[d
     ])
 
     rms_red_cut = 100.0 * (
-        1.0 - float(np.median([math.sqrt(float(r["new_chi2"]) / float(r["raw_chi2"])) for r in r42]))
+        1.0 - float(np.median([float(r["new_rms_mas"]) / float(r["raw_rms_mas"]) for r in r42]))
     )
     rms_blue_cut = 100.0 * (
         1.0 - float(np.median([float(r["new_full_rms_mas"]) / float(r["raw_full_rms_mas"]) for r in b91]))
@@ -630,7 +835,7 @@ def verify_section_4_5_scaling(red_rows: list[dict[str, str]], blue_rows: list[d
     rho_e = _spearman_rho_numpy(a0_all, de_all)
     rho_f = _spearman_rho_numpy(a0_all, df_all)
 
-    print("=== VERIFY PASSED: Section 4.5 Orbit-Precision & Amplitude-Scaling (133 in-domain binaries) ===")
+    print(f"=== VERIFY PASSED: Section 4.5 Orbit-Precision & Amplitude-Scaling ({len(r42) + len(b91)} in-domain binaries) ===")
     print(
         f"  a0,raw medians: red={np.median(a0_r)/1000.0:.2f} mas, blue={np.median(a0_b):.0f} uas, "
         f"min={np.min(a0_all):.1f} uas"
@@ -646,25 +851,37 @@ def verify_section_4_5_scaling(red_rows: list[dict[str, str]], blue_rows: list[d
 # Independent Refit Mode (--mode refit)
 # ---------------------------------------------------------------------------
 
-def _select_rows(rows: list[dict[str, str]], source_ids: list[str] | None, limit: int | None) -> list[dict[str, str]]:
+def _select_rows(
+    rows: list[dict[str, str]],
+    source_ids: list[str] | None,
+    limit: int | None,
+    *,
+    allow_missing: bool = False,
+) -> list[dict[str, str]]:
+    if limit is not None and limit <= 0:
+        raise SystemExit(f"--limit must be a positive integer, got {limit}")
     sel = rows
     if source_ids:
         wanted = set(source_ids)
         sel = [r for r in sel if r["source_id"] in wanted]
-        missing = wanted - {r["source_id"] for r in sel}
-        if missing:
-            raise SystemExit(f"Requested source_id(s) not found in cohort: {sorted(missing)}")
+        if not allow_missing:
+            missing = wanted - {r["source_id"] for r in sel}
+            if missing:
+                raise SystemExit(f"Requested source_id(s) not found in cohort: {sorted(missing)}")
     elif limit is not None:
         sel = sel[:limit]
     return sel
 
 
-def refit_blue_31(source_ids: list[str] | None, limit: int | None) -> None:
+def refit_blue_31(source_ids: list[str] | None, limit: int | None, *, allow_missing: bool = False) -> set[str]:
     with (TABLES_DIR / "blue_31_holdout_results.csv").open("r", encoding="utf-8", newline="") as f:
-        rows = _select_rows(list(csv.DictReader(f)), source_ids, limit)
+        all_rows = list(csv.DictReader(f))
+    rows = _select_rows(all_rows, source_ids, limit, allow_missing=allow_missing)
+    if not rows:
+        return set()
     ep_by_sid = _read_grouped_epochs(REPRO_DIR / "blue_31_holdout_epochs.csv")
     blue_corr = BlueChromaticityCorrector()
-    print(f"Running independent 5p/6p + 5-fold temporal-group CV refit on {len(rows)} blue_31 star(s)...")
+    print(f"Running independent 5p/6p + 5-fold temporal-group CV refit on {len(rows)}/{len(all_rows)} blue_31 star(s)...")
     for row in rows:
         sid = row["source_id"]
         sc = _score_blue_31_star(ep_by_sid[sid], row, blue_corr)
@@ -675,13 +892,17 @@ def refit_blue_31(source_ids: list[str] | None, limit: int | None) -> None:
             f"dchi2(static-new)={sc['static_cv_chi2'] - sc['new_cv_chi2']:+.2f} "
             f"(pub={float(row['new_vs_static_cv_dchi2_sum']):+.2f})"
         )
+    return {r["source_id"] for r in rows}
 
 
-def refit_red_104(source_ids: list[str] | None, limit: int | None) -> None:
+def refit_red_104(source_ids: list[str] | None, limit: int | None, *, allow_missing: bool = False) -> set[str]:
     with (TABLES_DIR / "red_104_official_refits.csv").open("r", encoding="utf-8", newline="") as f:
-        rows = _select_rows(list(csv.DictReader(f)), source_ids, limit)
+        all_rows = list(csv.DictReader(f))
+    rows = _select_rows(all_rows, source_ids, limit, allow_missing=allow_missing)
+    if not rows:
+        return set()
     ep_by_sid = _read_grouped_epochs(REPRO_DIR / "red_104_official_epochs.csv")
-    print(f"Running independent unseeded 10-3000 d 12p refit on {len(rows)} red_104 binary(ies)...")
+    print(f"Running independent unseeded 10-3000 d 12p refit on {len(rows)}/{len(all_rows)} red_104 binary(ies)...")
     for row in rows:
         sid = row["source_id"]
         erows = ep_by_sid[sid]
@@ -704,6 +925,7 @@ def refit_red_104(source_ids: list[str] | None, limit: int | None) -> None:
             f"new_gof={wilson_hilferty(n_fit.chi, dof):.2f} (pub={float(row['new_gof']):.2f}), "
             f"P_new={n_fit.p:.3f}d, e_new={n_fit.e:.4f}, a0_new={n_fit.a0:.4f}mas"
         )
+    return {r["source_id"] for r in rows}
 
 
 def _solve_jitter_brent(resid: np.ndarray, err: np.ndarray, dof: int) -> float:
@@ -782,12 +1004,15 @@ def _fit_blue_105_vp_jitter(
     return chi2, wilson_hilferty(chi2, dof), p_v, e_v, a0_v
 
 
-def refit_blue_105(source_ids: list[str] | None, limit: int | None) -> None:
+def refit_blue_105(source_ids: list[str] | None, limit: int | None, *, allow_missing: bool = False) -> set[str]:
     with (TABLES_DIR / "blue_105_binaries_posthoc.csv").open("r", encoding="utf-8", newline="") as f:
-        rows = _select_rows(list(csv.DictReader(f)), source_ids, limit)
+        all_rows = list(csv.DictReader(f))
+    rows = _select_rows(all_rows, source_ids, limit, allow_missing=allow_missing)
+    if not rows:
+        return set()
     ep_by_sid = _read_grouped_epochs(REPRO_DIR / "blue_105_official_epochs.csv")
     blue_corr = BlueChromaticityCorrector()
-    print(f"Running independent iterative-jitter 12p refit on {len(rows)} blue_105 binary(ies)...")
+    print(f"Running independent iterative-jitter 12p refit on {len(rows)}/{len(all_rows)} blue_105 binary(ies)...")
     for row in rows:
         sid = row["source_id"]
         erows = ep_by_sid[sid]
@@ -822,6 +1047,7 @@ def refit_blue_105(source_ids: list[str] | None, limit: int | None) -> None:
             f"new_gof={gof_n:.2f} (pub={float(row['new_full_gof']):.2f}), "
             f"P_new={p_n:.3f}d, e_new={e_n:.4f}, a0_new={a0_n:.4f}mas"
         )
+    return {r["source_id"] for r in rows}
 
 
 def main() -> None:
@@ -829,36 +1055,62 @@ def main() -> None:
     ap.add_argument("--mode", choices=("verify", "refit"), default="verify")
     ap.add_argument("--cohort", choices=("all", "red127", "blue31", "red104", "blue105"), default="all")
     ap.add_argument("--source-id", action="append", default=None, help="Restrict refit to specific source_id(s)")
-    ap.add_argument("--limit", type=int, default=None, help="Restrict refit to first N sources per cohort")
+    ap.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="Restrict refit to first N sources per cohort (must be >= 1; omit to refit all sources)",
+    )
     args = ap.parse_args()
+    if args.limit is not None and args.limit <= 0:
+        ap.error("--limit must be a positive integer")
 
     if args.mode == "verify":
+        n_verified = 0
         if args.cohort in ("all", "red127"):
-            verify_red_127()
+            n_verified += verify_red_127()
         if args.cohort in ("all", "blue31"):
-            verify_blue_31()
+            n_verified += verify_blue_31()
         red_rows = verify_red_104() if args.cohort in ("all", "red104") else []
         blue_rows = verify_blue_105() if args.cohort in ("all", "blue105") else []
+        n_verified += len(red_rows) + len(blue_rows)
         if args.cohort == "all":
+            expected_total = sum(EXPECTED_COUNTS.values())
+            _check(n_verified == expected_total, f"Total verified sources {n_verified} != {expected_total}")
             verify_section_4_5_scaling(red_rows, blue_rows)
-            print("\nALL 4 VALIDATION COHORTS (367/367 SOURCES, 734/734 SOLUTIONS & COVARIANCES) VERIFIED.")
+            print(
+                f"\nALL 4 VALIDATION COHORTS ({n_verified}/{expected_total} SOURCES, "
+                f"{2 * n_verified}/{2 * expected_total} SOLUTIONS & COVARIANCES) VERIFIED."
+            )
         return
+
+    cross_cohort_ids = (args.cohort == "all") and bool(args.source_id)
+    matched_ids: set[str] = set()
 
     if args.cohort in ("all", "red127"):
         with (TABLES_DIR / "red_127_blind_results.csv").open("r", encoding="utf-8", newline="") as f:
-            r127 = _select_rows(list(csv.DictReader(f)), args.source_id, args.limit or (2 if args.cohort == "all" else None))
-        rf127.run_refit(
-            r127,
-            _read_grouped_epochs(REPRO_DIR / "red_127_blind_epochs.csv"),
-            _read_grouped_epochs(REPRO_DIR / "red_127_blind_rvs_epochs.csv"),
-            MDwarfChromaticityCorrector(),
-        )
+            all_r127 = list(csv.DictReader(f))
+        r127 = _select_rows(all_r127, args.source_id, args.limit, allow_missing=cross_cohort_ids)
+        if r127:
+            print(f"Selected {len(r127)}/{len(all_r127)} red_127 source(s) for independent refit.")
+            rf127.run_refit(
+                r127,
+                _read_grouped_epochs(REPRO_DIR / "red_127_blind_epochs.csv"),
+                _read_grouped_epochs(REPRO_DIR / "red_127_blind_rvs_epochs.csv"),
+                MDwarfChromaticityCorrector(),
+            )
+            matched_ids.update(r["source_id"] for r in r127)
     if args.cohort in ("all", "blue31"):
-        refit_blue_31(args.source_id, args.limit or (2 if args.cohort == "all" else None))
+        matched_ids.update(refit_blue_31(args.source_id, args.limit, allow_missing=cross_cohort_ids))
     if args.cohort in ("all", "red104"):
-        refit_red_104(args.source_id, args.limit or (2 if args.cohort == "all" else None))
+        matched_ids.update(refit_red_104(args.source_id, args.limit, allow_missing=cross_cohort_ids))
     if args.cohort in ("all", "blue105"):
-        refit_blue_105(args.source_id, args.limit or (2 if args.cohort == "all" else None))
+        matched_ids.update(refit_blue_105(args.source_id, args.limit, allow_missing=cross_cohort_ids))
+
+    if cross_cohort_ids:
+        missing = set(args.source_id or []) - matched_ids
+        if missing:
+            raise SystemExit(f"Requested source_id(s) not found in any cohort: {sorted(missing)}")
 
 
 if __name__ == "__main__":

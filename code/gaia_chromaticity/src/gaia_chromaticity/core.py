@@ -202,6 +202,57 @@ def verify_bundled_artifacts(
     return report
 
 
+def _to_float64_masked_as_nan(values: Any) -> np.ndarray:
+    """Convert numeric scalar or array-like to float64, mapping masked/NA entries to NaN.
+
+    Preserves missing-value masks from NumPy ``MaskedArray``, Astropy
+    ``MaskedColumn`` / ``Masked`` (non-callable ``.mask``), and
+    ``pandas.Series`` / nullable ExtensionArrays (callable ``.isna()``) without
+    leaking underlying unmasked fill values.
+    """
+    if values is np.ma.masked:
+        return np.asarray(np.nan, dtype=np.float64)
+    if isinstance(values, np.ma.MaskedArray):
+        arr = np.ma.asarray(values, dtype=np.float64)
+        return np.array(arr.filled(np.nan), dtype=np.float64, copy=True)
+    if type(values) is not np.ndarray and not isinstance(values, (str, bytes)) and hasattr(values, "__array__"):
+        isna_fn = getattr(values, "isna", None)
+        na_mask: np.ndarray | None = None
+        if callable(isna_fn):
+            na_mask = np.asarray(isna_fn(), dtype=bool)
+        mask_attr = getattr(values, "mask", None)
+        explicit_mask: np.ndarray | None = None
+        if mask_attr is not None and not callable(mask_attr):
+            explicit_mask = np.asarray(mask_attr, dtype=bool)
+
+        to_numpy_fn = getattr(values, "to_numpy", None)
+        if na_mask is not None and callable(to_numpy_fn):
+            try:
+                arr = np.array(
+                    to_numpy_fn(dtype=np.float64, na_value=np.nan),
+                    dtype=np.float64,
+                    copy=True,
+                )
+            except TypeError:
+                arr = np.array(to_numpy_fn(dtype=np.float64), dtype=np.float64, copy=True)
+        else:
+            arr = np.array(values, dtype=np.float64, copy=True)
+
+        for m in (na_mask, explicit_mask):
+            if m is None:
+                continue
+            if arr.ndim == 0:
+                if bool(np.any(m)):
+                    arr = np.asarray(np.nan, dtype=np.float64)
+            elif m.ndim == 0:
+                if bool(m):
+                    arr[...] = np.nan
+            else:
+                arr[m] = np.nan
+        return arr
+    return np.asarray(values, dtype=np.float64)
+
+
 def _validate_exact_int64_1d(values: Any, name: str) -> np.ndarray:
     """Strictly validate a 1-D exact integer array convertible to `int64` without precision loss.
 
@@ -215,9 +266,15 @@ def _validate_exact_int64_1d(values: Any, name: str) -> np.ndarray:
                 f"passing exact int64 {name}."
             )
         values = np.asarray(values.data)
-    elif not isinstance(values, (np.ndarray, str, bytes)) and hasattr(values, "__array__"):
+    elif type(values) is not np.ndarray and not isinstance(values, (str, bytes)) and hasattr(values, "__array__"):
+        isna_fn = getattr(values, "isna", None)
+        if callable(isna_fn) and np.any(np.asarray(isna_fn(), dtype=bool)):
+            raise ValueError(
+                f"{name} contains masked/missing entries; filter masked rows before "
+                f"passing exact int64 {name}."
+            )
         mask_attr = getattr(values, "mask", None)
-        if mask_attr is not None and np.any(np.asarray(mask_attr, dtype=bool)):
+        if mask_attr is not None and not callable(mask_attr) and np.any(np.asarray(mask_attr, dtype=bool)):
             raise ValueError(
                 f"{name} contains masked/missing entries; filter masked rows before "
                 f"passing exact int64 {name}."
@@ -292,7 +349,7 @@ def obs_time_tcb_to_recv_day_j2015(obs_time_tcb: Any) -> np.ndarray:
 
 def recv_day_j2015_to_obmt_recv(recv_day_j2015: Any) -> np.ndarray:
     """Convert reception days since J2015.0 to reception-time OBMT revolutions."""
-    rd = np.asarray(recv_day_j2015, dtype=np.float64)
+    rd = _to_float64_masked_as_nan(recv_day_j2015)
     return OBMT_REF_REV + 4.0 * rd
 
 
@@ -309,10 +366,11 @@ def compute_bary_day_j2015(
 
     Barycentric time is strictly separated from reception time and must be
     used ONLY for astrophysical / astrometric / orbital modeling — NEVER for Gaia granule
-    or within-granule phase `tau` assignment.
+    or within-granule phase `tau` assignment. Masked/NA entries in
+    `obs_time_bary_corr` propagate as `NaN`.
     """
     recv_day = obs_time_tcb_to_recv_day_j2015(obs_time_tcb)
-    bary_corr = np.asarray(obs_time_bary_corr, dtype=np.float64)
+    bary_corr = _to_float64_masked_as_nan(obs_time_bary_corr)
     if bary_corr.ndim == 0:
         bary_corr = np.broadcast_to(bary_corr, recv_day.shape)
     elif bary_corr.ndim != 1 or bary_corr.shape != recv_day.shape:
@@ -324,7 +382,7 @@ def compute_bary_day_j2015(
 
 def bary_day_j2015_to_t_yr_j2017p5(bary_day_j2015: Any) -> np.ndarray:
     """Convert barycentric days since J2015.0 to Julian years since J2017.5 (for 5p/orbit fits)."""
-    bd = np.asarray(bary_day_j2015, dtype=np.float64)
+    bd = _to_float64_masked_as_nan(bary_day_j2015)
     return (bd - J2017P5_MINUS_J2015_D) / 365.25
 
 
@@ -401,7 +459,7 @@ def assign_granule_and_tau(
         - `in_gap`: `bool` array
         - `tau_raw`: `float64` array (`[-1, +1)` inside a granule; `NaN` outside any granule)
     """
-    ob = np.asarray(obmt_recv, dtype=np.float64)
+    ob = _to_float64_masked_as_nan(obmt_recv)
     if ob.ndim != 1:
         raise ValueError(f"obmt_recv must be 1-D, got ndim={ob.ndim}")
     start = np.asarray(obmt_start, dtype=np.float64)
